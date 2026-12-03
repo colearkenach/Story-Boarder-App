@@ -29,6 +29,9 @@ public class MainApplication : AvaloniaAndroidApplication<App>
         // Google Play requires the privacy policy to be linked from inside the app too (☰ → Privacy policy).
         // It's docs/privacy-policy.html in the repository, published with GitHub Pages.
         MainView.PrivacyPolicy = new Uri("https://colearkenach.github.io/Story-Boarder-App/privacy-policy.html");
+        // ☰ → Share, and vibration feedback for long presses and arrows.
+        MainView.Share = Sharing.Share;
+        MainView.Haptic = Sharing.Vibrate;
         return base.CustomizeAppBuilder(builder);
     }
 }

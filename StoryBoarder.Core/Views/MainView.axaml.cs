@@ -1,4 +1,6 @@
-﻿using System.Text.Json;
+﻿using System.Collections.ObjectModel;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -11,6 +13,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using StoryBoarder.Controls;
@@ -60,6 +63,12 @@ public partial class MainView : UserControl
         MimeTypes = ["image/*"],
     };
 
+    private static readonly FilePickerFileType TextFile = new("Text")
+    {
+        Patterns = ["*.txt"],
+        MimeTypes = ["text/plain"],
+    };
+
     private static readonly FilePickerFileType PngFile = new("PNG picture")
     {
         Patterns = ["*.png"],
@@ -95,12 +104,21 @@ public partial class MainView : UserControl
     /// <summary>Set by the Android app: Google Play requires a link to the privacy policy inside the app.</summary>
     public static Uri? PrivacyPolicy { get; set; }
 
+    /// <summary>Set by the Android app: a short vibration (it follows the phone's own touch-feedback setting).</summary>
+    public static Action<HapticKind>? Haptic { get; set; }
+
+    /// <summary>Set by the Android app: opens the system's share sheet. Without it, there's no Share menu.</summary>
+    public static Action<ShareContent>? Share { get; set; }
+
     private bool HasPremium => Store?.IsPremium == true;
 
     private readonly BoardViewModel _board = new();
+    private readonly AppSettings _settings = AppSettings.Current;
     private readonly bool _isMobile = OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
+    private bool _viewOnly; // locked: pan, zoom, search and read, but no changes
     private readonly DispatcherTimer _holdTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly DispatcherTimer _autosaveTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(2.2) };
     private readonly Cursor _resizeCursor = new(StandardCursorType.BottomRightCorner);
     private readonly Cursor _connectCursor = new(StandardCursorType.Cross);
     private readonly Cursor _handCursor = new(StandardCursorType.Hand);
@@ -120,6 +138,7 @@ public partial class MainView : UserControl
     private Point _contextPoint;  // board position of the last context menu
     private bool _spaceHeld;
     private BoardItemViewModel? _connectFrom, _connectTarget;
+    private readonly ObservableCollection<PaletteColor> _swatchColors = new(); // the defaults, recent picks, then "+"
     private List<BoardItemViewModel> _matches = new();
     private int _match = -1;
     private TaskCompletionSource<string?>? _dialog;
@@ -168,6 +187,11 @@ public partial class MainView : UserControl
             if (_gesture == Gesture.None) SetHover(null);
         };
         _holdTimer.Tick += (_, _) => OnHold();
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastTimer.Stop();
+            Toast.Opacity = 0;
+        };
         _autosaveTimer.Tick += (_, _) =>
         {
             _autosaveTimer.Stop();
@@ -175,10 +199,37 @@ public partial class MainView : UserControl
         };
 
         foreach (var swatches in new[] { Swatches, ToolbarSwatches, CompactSwatches, SelectionSwatches })
+        {
+            swatches.ItemsSource = _swatchColors;
             swatches.AddHandler(Button.ClickEvent, Swatch_Click);
+        }
+        RefreshSwatches();
         SearchBox.TextChanged += Search_TextChanged;
         CompactSearchBox.TextChanged += Search_TextChanged;
         AddHandler(LostFocusEvent, OnLostFocus);
+        Tour.Closed += OnTourClosed;
+        Help.Closed += () => Viewport.Focus();
+        Help.TourRequested += ShowTour;
+        ColorPicker.Picked += OnColorPicked;
+        NoteEditor.SetSwatches(_swatchColors);
+        NoteEditor.SwatchClicked += OnEditorSwatch;
+        NoteEditor.Finished += OnPhoneEditFinished;
+        TemplatePicker.Picked += template => _ = StartFromTemplateAsync(template);
+        TemplatePicker.Closed += () => Viewport.Focus();
+        OutlineSheet.Picked += item =>
+        {
+            _board.SelectOnly(item);
+            ZoomToItem(item);
+        };
+        OutlineSheet.Copy += () => _ = CopyOutlineAsync();
+        OutlineSheet.Save += () => _ = SaveOutlineAsync();
+        OutlineSheet.Share += ShareOutline;
+        OutlineSheet.Closed += () => Viewport.Focus();
+        ColorPicker.Closed += () =>
+        {
+            if (NoteEditor.IsVisible) NoteEditor.FocusText(); // picked from the phone editor: back to typing
+            else Viewport.Focus();
+        };
 
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
@@ -186,13 +237,14 @@ public partial class MainView : UserControl
         SizeChanged += (_, e) => Classes.Set("compact", e.NewSize.Width < CompactWidth);
         Viewport.SizeChanged += (_, _) =>
         {
-            if (_fitOnResize) ZoomToFit();
+            if (_fitOnResize) RefitView();
         };
 
         Classes.Set("mobile", _isMobile);
         SetTouchMode(_isMobile);
         UpdateTitle();
         UpdateNoteColorChip();
+        ActualThemeVariantChanged += (_, _) => OnThemeChanged();
         OnViewChanged();
     }
 
@@ -218,11 +270,68 @@ public partial class MainView : UserControl
 
         if (Store is { } store) store.Changed += UpdateAdSlot;
         UpdateAdSlot();
+        OnThemeChanged();
 
         if (_started) return;
         _started = true;
         Dispatcher.UIThread.Post(() => Viewport.Focus(), DispatcherPriority.Loaded);
-        if (_isMobile) _ = RestoreSessionAsync();
+        _ = RestoreThenReceiveAsync();
+        // The first time on a phone or tablet, the quick tour. (Background priority: after the first layout, which
+        // tells phones from tablets.)
+        if (_isMobile && !_settings.TourSeen) Dispatcher.UIThread.Post(ShowTour, DispatcherPriority.Background);
+    }
+
+    // ---------- Light and dark ----------
+
+    // What the theme's DynamicResources can't reach on their own: the dot grid and Android's status bar.
+    private void OnThemeChanged()
+    {
+        UpdateGridBrush();
+        if (Top?.InsetsManager is { } insets && ThemeResources.Find(this, "ChromeBrush") is ISolidColorBrush chrome)
+            insets.SystemBarColor = chrome.Color;
+    }
+
+    private void UpdateGridBrush()
+    {
+        var dot = ThemeResources.Find(this, "GridDotBrush") as IBrush ?? Brushes.LightGray;
+        var tile = new Rect(0, 0, 24, 24);
+        GridLayer.Fill = new DrawingBrush
+        {
+            TileMode = TileMode.Tile,
+            DestinationRect = new RelativeRect(tile, RelativeUnit.Absolute),
+            SourceRect = new RelativeRect(tile, RelativeUnit.Absolute),
+            Stretch = Stretch.None,
+            TransformOrigin = RelativePoint.TopLeft,
+            Drawing = new DrawingGroup
+            {
+                Children =
+                {
+                    new GeometryDrawing { Brush = Brushes.Transparent, Geometry = new RectangleGeometry(tile) },
+                    new GeometryDrawing { Brush = dot, Geometry = new EllipseGeometry { Center = new Point(12, 12), RadiusX = 1.3, RadiusY = 1.3 } },
+                },
+            },
+        };
+        OnViewChanged();
+    }
+
+    private void SetTheme(AppTheme theme)
+    {
+        _settings.Theme = theme;
+        _settings.Save();
+        App.ApplyTheme(theme);
+    }
+
+    private MenuItem AppearanceMenu()
+    {
+        var appearance = new MenuItem { Header = "Appearance" };
+        foreach (var (theme, name) in new[] { (AppTheme.System, "Same as system"), (AppTheme.Light, "Light"), (AppTheme.Dark, "Dark") })
+        {
+            var item = MenuEntry(name, () => SetTheme(theme));
+            item.ToggleType = MenuItemToggleType.Radio;
+            item.IsChecked = _settings.Theme == theme;
+            appearance.Items.Add(item);
+        }
+        return appearance;
     }
 
     // The ad banner, unless the user has Premium. Removing it destroys the native ad view.
@@ -263,12 +372,23 @@ public partial class MainView : UserControl
     {
         var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
         menu.Items.Add(MenuEntry("New board", () => _ = NewBoardAsync(), "Ctrl+N"));
+        menu.Items.Add(MenuEntry("New from template…", ShowTemplates));
         menu.Items.Add(MenuEntry("Open…", () => _ = OpenWithPickerAsync(csv: false), "Ctrl+O"));
         menu.Items.Add(MenuEntry("Save", () => _ = SaveAsync(saveAs: false), "Ctrl+S"));
         menu.Items.Add(MenuEntry("Save as…", () => _ = SaveAsync(saveAs: true), "Ctrl+Shift+S"));
         menu.Items.Add(new Separator());
         menu.Items.Add(MenuEntry("Import CSV…", () => _ = OpenWithPickerAsync(csv: true), "Ctrl+I"));
         menu.Items.Add(MenuEntry("Export as PNG…", () => _ = ExportPngAsync(), "Ctrl+E"));
+        if (Share is not null) menu.Items.Add(ShareMenu());
+        menu.Items.Add(new Separator());
+        menu.Items.Add(MenuEntry("Outline", ShowOutline));
+        var viewOnly = MenuEntry("View only", () => SetViewOnly(!_viewOnly));
+        viewOnly.ToggleType = MenuItemToggleType.CheckBox;
+        viewOnly.IsChecked = _viewOnly;
+        menu.Items.Add(viewOnly);
+        menu.Items.Add(AppearanceMenu());
+        menu.Items.Add(MenuEntry("Help", ShowHelp, "F1"));
+        if (_isMobile) menu.Items.Add(MenuEntry("Quick tour", ShowTour));
         if (Store is { } store)
         {
             menu.Items.Add(new Separator());
@@ -289,6 +409,37 @@ public partial class MainView : UserControl
         menu.ShowAt((Control)sender!);
     }
 
+    // ---------- Help and the quick tour ----------
+
+    // The empty board's "How it works": the tour on phones and tablets, the help screen on a computer.
+    private void HowItWorks_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_isMobile) ShowTour();
+        else ShowHelp();
+    }
+
+    private void ShowHelp()
+    {
+        EndEditing();
+        Help.Open(new HelpOptions(_touchMode, Classes.Contains("compact"), _isMobile, Store is { IsPremium: false }, PrivacyPolicy));
+    }
+
+    private void ShowTour()
+    {
+        EndEditing();
+        Help.Close();
+        Tour.Open(Classes.Contains("compact"));
+    }
+
+    // Once closed (finished or skipped), the tour doesn't open by itself again.
+    private void OnTourClosed()
+    {
+        Viewport.Focus();
+        if (_settings.TourSeen) return;
+        _settings.TourSeen = true;
+        _settings.Save();
+    }
+
     private async Task BuyPremiumAsync()
     {
         if (Store is null) return;
@@ -300,7 +451,26 @@ public partial class MainView : UserControl
         if (!await ConfirmDiscardChangesAsync()) return;
         _board.Load(new BoardData());
         SetDocument(null, "Untitled");
+        SetViewOnly(false, quiet: true);
         ResetView();
+    }
+
+    private void Templates_Click(object? sender, RoutedEventArgs e) => ShowTemplates();
+
+    private void ShowTemplates()
+    {
+        EndEditing();
+        TemplatePicker.Open(Classes.Contains("compact"), replacesBoard: !_board.IsEmpty);
+    }
+
+    // A template becomes a new board, named after it (asking to save the current one first if it has changes).
+    private async Task StartFromTemplateAsync(BoardTemplate template)
+    {
+        if (!await ConfirmDiscardChangesAsync()) return;
+        _board.Load(template.Build());
+        SetDocument(null, template.Name);
+        SetViewOnly(false, quiet: true);
+        FitBoard();
     }
 
     private async Task OpenWithPickerAsync(bool csv)
@@ -333,6 +503,7 @@ public partial class MainView : UserControl
             _board.Load(data);
             // An imported CSV has no board file yet, so the first save asks where to put it.
             SetDocument(isCsv ? null : file, Path.GetFileNameWithoutExtension(file.Name));
+            SetViewOnly(false, quiet: true);
             if (!isCsv) await BookmarkDocumentAsync();
             FitBoard();
         }
@@ -445,7 +616,8 @@ public partial class MainView : UserControl
         if (e.DataTransfer.TryGetFiles() is not { Length: > 0 } items) return;
         var files = items.OfType<IStorageFile>().ToList();
         var pictures = files.Where(f => IsPictureFile(f.Name)).ToList();
-        if (pictures.Count > 0) await AddPictureFilesAsync(pictures, ToBoard(e.GetPosition(Viewport)));
+        if (pictures.Count > 0 && _viewOnly) ShowToast("View only is on. Turn it off to add pictures.");
+        else if (pictures.Count > 0) await AddPictureFilesAsync(pictures, ToBoard(e.GetPosition(Viewport)));
         else if (files.Count > 0 && await ConfirmDiscardChangesAsync()) await OpenFileAsync(files[0]);
     }
 
@@ -468,6 +640,133 @@ public partial class MainView : UserControl
         }
     }
 
+    // ---------- Sharing (phones and tablets) ----------
+
+    private const int MaxSharedNotes = 100;
+    private static readonly List<IncomingShare> PendingShares = new();
+    private bool _readyForShares; // the saved board is back, so shared ideas won't be lost under it
+
+    /// <summary>
+    /// Called by the Android app when another app shares text or pictures to Story Boarder. They're added to the
+    /// open board, to the right of what's there: text as sticky notes (a list becomes one note per item), and pictures.
+    /// </summary>
+    public static void Receive(IncomingShare share) => Dispatcher.UIThread.Post(() =>
+    {
+        if (Current is { _readyForShares: true } view) _ = view.AddSharedAsync(share);
+        else PendingShares.Add(share);
+    });
+
+    private async Task RestoreThenReceiveAsync()
+    {
+        if (_isMobile) await RestoreSessionAsync();
+        _readyForShares = true;
+        while (PendingShares.Count > 0)
+        {
+            var share = PendingShares[0];
+            PendingShares.RemoveAt(0);
+            await AddSharedAsync(share);
+        }
+    }
+
+    private async Task AddSharedAsync(IncomingShare share)
+    {
+        EndEditing();
+        SetViewOnly(false, quiet: true);
+        Tour.Close();
+        Help.Close();
+        ColorPicker.Close();
+        const double gap = 24;
+        var ideas = IdeasFromText(share.Subject, share.Text);
+        var start = _board.Extent() is { } extent ? new Point(extent.Right + 200, extent.Top) : new Point(0, 0);
+        var added = new List<BoardItemViewModel>();
+        if (ideas.Count > 0)
+        {
+            var before = _board.Snapshot();
+            var sizes = ideas.Select(MiroCsvImporter.NoteSize).ToList();
+            var cell = sizes.Max();
+            var columns = (int)Math.Ceiling(Math.Sqrt(ideas.Count));
+            for (var i = 0; i < ideas.Count; i++)
+            {
+                var center = start + new Vector(i % columns * (cell + gap) + cell / 2, i / columns * (cell + gap) + cell / 2);
+                var note = _board.AddNote(center, _noteColor, sizes[i]);
+                note.Text = ideas[i];
+                added.Add(note);
+            }
+            _board.Commit(before);
+            start += new Vector(Math.Min(columns, ideas.Count) * (cell + gap) + 100, 0);
+        }
+        if (share.Pictures.Count > 0)
+        {
+            await AddPicturesAsync(share.Pictures, start + new Vector(MaxPictureSize / 2, MaxPictureSize / 2));
+            added.AddRange(_board.SelectedItems.OfType<ImageViewModel>());
+        }
+        if (added.Count == 0) return;
+        _board.Select(added);
+        // Kept in view while the screen settles (when the share started the app), like a newly opened board.
+        _fitArea = BoardViewModel.Union(added.Select(i => i.Bounds));
+        _fitOnResize = true;
+        RefitView();
+        Buzz(HapticKind.Confirm);
+    }
+
+    // Bullets, numbers and checkboxes at the start of a list item.
+    private static readonly Regex ListMarker =
+        new(@"^\s*(?:(?:[-*•◦▪‣·–—]|\d{1,3}[.)])\s+|(?:\[[ xX]?\]|[☐☑☒□■✓✔✅])\s*)", RegexOptions.Compiled);
+
+    // Shared text as sticky-note texts. Several paragraphs (or, without blank lines, several lines) that are each
+    // short become one note each, without their bullets or checkboxes; anything else is one note. A title sent
+    // along with a single line (a web page's title and link) goes on top of it.
+    private static List<string> IdeasFromText(string? subject, string? text)
+    {
+        text = text?.Replace("\r\n", "\n").Trim() ?? "";
+        subject = subject?.Trim() ?? "";
+        if (text.Length == 0) return subject.Length > 0 ? [subject] : [];
+        var parts = (text.Contains("\n\n") ? Regex.Split(text, @"\n\s*\n") : text.Split('\n'))
+            .Select(part => ListMarker.Replace(part.Trim(), "").Trim())
+            .Where(part => part.Length > 0)
+            .ToList();
+        if (parts.Count > 1 && parts.Count <= MaxSharedNotes && parts.All(part => part.Length <= 200)) return parts;
+        return [subject.Length > 0 && !text.Contains(subject) ? $"{subject}\n{text}" : text];
+    }
+
+    private MenuItem ShareMenu()
+    {
+        var share = new MenuItem { Header = "Share" };
+        share.Items.Add(MenuEntry("As a picture", () => SharePicture(wholeBoard: true)));
+        share.Items.Add(MenuEntry("As a board file", ShareBoardFile));
+        share.Items.Add(MenuEntry("As text (the outline)", ShareOutline));
+        return share;
+    }
+
+    // The whole board, or what's selected, as a PNG.
+    private void SharePicture(bool wholeBoard)
+    {
+        EndEditing();
+        var items = wholeBoard ? new List<BoardItemViewModel>() : _board.SelectionWithFrameContents();
+        if (items.Count == 0) items = _board.Items.ToList();
+        if (items.Count == 0 || Share is null) return;
+        using var bitmap = RenderPng(items);
+        using var png = new MemoryStream();
+        bitmap.Save(png, PngBitmapEncoderOptions.Default);
+        Share(new ShareContent(_docName, FileName: SafeFileName(_docName) + ".png", FileData: png.ToArray(), MimeType: "image/png"));
+    }
+
+    // The board as a .storyboard file, to open in Story Boarder on another phone or computer.
+    private void ShareBoardFile()
+    {
+        EndEditing();
+        if (Share is null) return;
+        var data = System.Text.Encoding.UTF8.GetBytes(BoardFile.Serialize(_board.ToData()));
+        Share(new ShareContent(_docName, FileName: SafeFileName(_docName) + ".storyboard", FileData: data,
+            MimeType: "application/octet-stream"));
+    }
+
+    private static string SafeFileName(string name)
+    {
+        var safe = string.Concat(name.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch)).Trim();
+        return safe.Length > 0 ? safe : "Board";
+    }
+
     // Renders the area around `items` at up to 2x, keeping the picture under MaxExportPixels on its long side.
     private RenderTargetBitmap RenderPng(IReadOnlyCollection<BoardItemViewModel> items)
     {
@@ -481,6 +780,7 @@ public partial class MainView : UserControl
 
         // Point the view at the area, stretch the board layer over the whole picture with the board color behind
         // it (text antialiases badly onto transparency), hide selection outlines, render, then put it all back.
+        // Pictures are always in light colors, which suit printing and sharing, even when the app is dark.
         var (zoom, panX, panY) = (_zoom, _panX, _panY);
         var selectedItems = _board.SelectedItems.ToList();
         var selectedConnectors = _board.Connectors.Where(c => c.IsSelected).ToList();
@@ -488,11 +788,12 @@ public partial class MainView : UserControl
         var picture = new RenderTargetBitmap(size);
         try
         {
+            BoardTheme.RequestedThemeVariant = ThemeVariant.Light;
             BoardLayer.Width = size.Width;
             BoardLayer.Height = size.Height;
             BoardLayer.HorizontalAlignment = HorizontalAlignment.Left;
             BoardLayer.VerticalAlignment = VerticalAlignment.Top;
-            BoardLayer.Background = (IBrush)Resources["BoardBrush"]!;
+            BoardLayer.Background = ThemeResources.Find(BoardLayer, "BoardBrush", ThemeVariant.Light) as IBrush;
             SetView(scale, -area.X * scale, -area.Y * scale);
             BoardLayer.UpdateLayout();
             picture.Render(BoardLayer);
@@ -503,6 +804,7 @@ public partial class MainView : UserControl
             BoardLayer.HorizontalAlignment = HorizontalAlignment.Stretch;
             BoardLayer.VerticalAlignment = VerticalAlignment.Stretch;
             BoardLayer.Background = null;
+            BoardTheme.ClearValue(ThemeVariantScope.RequestedThemeVariantProperty);
             SetView(zoom, panX, panY);
             foreach (var item in selectedItems) item.IsSelected = true;
             foreach (var connector in selectedConnectors) connector.IsSelected = true;
@@ -541,6 +843,7 @@ public partial class MainView : UserControl
                 DocName = _docName,
                 FileBookmark = _document is not null ? _documentBookmark : null,
                 IsDirty = _board.IsDirty,
+                ViewOnly = _viewOnly,
             };
             Directory.CreateDirectory(Path.GetDirectoryName(SessionPath)!);
             var temp = SessionPath + ".tmp";
@@ -563,11 +866,21 @@ public partial class MainView : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
+            KeepUnreadableSession();
             return;
         }
         if (session is null) return;
 
-        _board.Load(session.Board);
+        try
+        {
+            _board.Load(session.Board);
+        }
+        catch (Exception)
+        {
+            // Whatever went wrong, don't let the next autosave replace the work with an empty board.
+            KeepUnreadableSession();
+            return;
+        }
         _board.IsDirty = session.IsDirty;
         IStorageFile? file = null;
         if (session.FileBookmark is { } bookmark && Top?.StorageProvider is { } storage)
@@ -582,7 +895,20 @@ public partial class MainView : UserControl
             }
         }
         SetDocument(file, session.DocName, file is not null ? session.FileBookmark : null);
+        SetViewOnly(session.ViewOnly, quiet: true);
         FitBoard();
+    }
+
+    // A copy of a session that couldn't be opened, next to it, before an autosave writes over it.
+    private static void KeepUnreadableSession()
+    {
+        try
+        {
+            File.Copy(SessionPath, Path.ChangeExtension(SessionPath, $".unreadable-{DateTime.Now:yyyyMMdd-HHmmss}.json"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     // ---------- Toolbar ----------
@@ -604,9 +930,52 @@ public partial class MainView : UserControl
     private void Swatch_Click(object? sender, RoutedEventArgs e)
     {
         if ((e.Source as Control)?.DataContext is not PaletteColor color) return;
-        ApplyColor(color.Hex);
         // Close the color flyout the swatch was in, if any.
         foreach (var button in new[] { ToolbarColorButton, CompactColorButton, SelectionColorButton }) button.Flyout?.Hide();
+        if (color.IsPicker) OpenColorPicker();
+        else ApplyColor(color.Hex);
+    }
+
+    // ---------- Any color ----------
+
+    private const int RecentSwatches = 4; // recent picks shown after the defaults in the toolbar and flyouts
+
+    // The default colors, then the most recently picked others, then the "+" swatch that opens the picker.
+    private void RefreshSwatches()
+    {
+        _swatchColors.Clear();
+        foreach (var color in Palette.Notes) _swatchColors.Add(color);
+        foreach (var hex in _settings.RecentColors.Where(h => !PaletteColor.IsDefault(h)).Take(RecentSwatches))
+            _swatchColors.Add(new PaletteColor(hex, hex));
+        _swatchColors.Add(PaletteColor.Picker);
+    }
+
+    // Starts from the selected note's color (or the color for new notes), and offers the colors already on the board.
+    private void OpenColorPicker()
+    {
+        EndEditing();
+        ShowColorPicker(_board.SelectedItems.OfType<NoteViewModel>().FirstOrDefault()?.Color ?? _noteColor);
+    }
+
+    private void ShowColorPicker(string current)
+    {
+        var onBoard = _board.Items
+            .Where(i => i is NoteViewModel || (i is FrameViewModel && !i.Color.Equals(Palette.Frame, StringComparison.OrdinalIgnoreCase)))
+            .Select(i => i.Color.ToUpperInvariant())
+            .Where(hex => !PaletteColor.IsDefault(hex))
+            .Distinct()
+            .Take(12)
+            .ToList();
+        ColorPicker.Open(current, onBoard, _settings.RecentColors.Where(h => !PaletteColor.IsDefault(h)).ToList());
+    }
+
+    private void OnColorPicked(string hex)
+    {
+        if (NoteEditor.IsVisible) NoteEditor.SetColor(hex);
+        else ApplyColor(hex);
+        if (PaletteColor.IsDefault(hex)) return;
+        _settings.AddRecentColor(hex);
+        RefreshSwatches();
     }
 
     private void ApplyColor(string hex)
@@ -636,7 +1005,127 @@ public partial class MainView : UserControl
             menu.Items.Add(item);
         }
         if (menu.Items.Count == 0) menu.Items.Add(new MenuItem { Header = "No frames yet", IsEnabled = false });
+        menu.Items.Add(new Separator());
+        menu.Items.Add(MenuEntry("Outline of the board", ShowOutline));
         menu.ShowAt((Control)sender!);
+    }
+
+    // A message that fades away by itself.
+    private void ShowToast(string message)
+    {
+        ToastText.Text = message;
+        Toast.Opacity = 1;
+        _toastTimer.Stop();
+        _toastTimer.Start();
+    }
+
+    // ---------- View only ----------
+
+    private void ViewOnlyChip_Click(object? sender, RoutedEventArgs e) => SetViewOnly(false);
+
+    // Locks the board against changes, or unlocks it. Panning, zooming, search, the outline, sharing and saving still work.
+    private void SetViewOnly(bool on, bool quiet = false)
+    {
+        if (_viewOnly == on) return;
+        EndEditing();
+        _viewOnly = on;
+        Classes.Set("view-only", on);
+        ViewOnlyChip.IsVisible = on;
+        if (on)
+        {
+            _board.ClearSelection();
+            SelectAreaToggle.IsChecked = false;
+        }
+        UpdateSelectionBar();
+        if (quiet) return;
+        SaveSession();
+        ShowToast(on ? "View only: look around without changing anything" : "Editing is on");
+        Buzz(HapticKind.Confirm);
+    }
+
+    // ---------- Tidy up ----------
+
+    // Two or more notes, texts or pictures, or one frame with two or more things in it.
+    private bool CanTidy()
+    {
+        var selected = _board.SelectedItems.ToList();
+        return selected is [FrameViewModel frame]
+            ? _board.Items.Count(i => i != frame && frame.Contains(i)) >= 2
+            : selected.Count(i => i is not FrameViewModel) >= 2;
+    }
+
+    // Lines the selection up in a neat grid. A selected frame gets its contents lined up inside it, and fits around them.
+    private void TidySelection()
+    {
+        EndEditing();
+        var selected = _board.SelectedItems.ToList();
+        int count;
+        if (selected is [FrameViewModel frame])
+        {
+            var contents = _board.Items.Where(i => i != frame && frame.Contains(i)).ToList();
+            if (contents.Count < 2) return;
+            const double padding = 48;
+            _board.Change(() =>
+            {
+                // Wrapped to the frame's width, so it doesn't grow over the frames beside it.
+                var area = BoardViewModel.Tidy(contents, new Point(frame.X + padding, frame.Y + padding),
+                    fitWidth: frame.Width - 2 * padding);
+                frame.Width = Math.Max(frame.MinSize, area.Width + 2 * padding);
+                frame.Height = Math.Max(frame.MinSize, area.Height + 2 * padding);
+            });
+            count = contents.Count;
+        }
+        else
+        {
+            var items = selected.Where(i => i is not FrameViewModel).ToList();
+            if (items.Count < 2) return;
+            var origin = new Point(items.Min(i => i.X), items.Min(i => i.Y));
+            _board.Change(() => BoardViewModel.Tidy(items, origin));
+            count = items.Count;
+        }
+        ShowToast($"Tidied up {count} items");
+        Buzz(HapticKind.Confirm);
+    }
+
+    // ---------- The outline: the board as a list ----------
+
+    private void ShowOutline()
+    {
+        EndEditing();
+        OutlineSheet.Open(Outline.Build(_board), Classes.Contains("compact"), canShare: Share is not null);
+    }
+
+    private string OutlineText() => Outline.ToText(_docName, Outline.Build(_board));
+
+    private async Task CopyOutlineAsync()
+    {
+        if (Top?.Clipboard is not { } clipboard) return;
+        await clipboard.SetTextAsync(OutlineText());
+        ShowToast("Outline copied");
+    }
+
+    private async Task SaveOutlineAsync()
+    {
+        var file = await PickSaveFileAsync(_docName, TextFile, "txt");
+        if (file is null) return;
+        try
+        {
+            await WriteAsync(file, stream =>
+            {
+                using var writer = new StreamWriter(stream, leaveOpen: true);
+                writer.Write(OutlineText());
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            await ShowMessageAsync($"Couldn't save {file.Name}.\n\n{ex.Message}");
+        }
+    }
+
+    private void ShareOutline()
+    {
+        EndEditing();
+        Share?.Invoke(new ShareContent(_docName, Text: OutlineText()));
     }
 
     // ---------- Search ----------
@@ -785,6 +1274,11 @@ public partial class MainView : UserControl
         _board.SelectOnly(item);
         if (item is ImageViewModel) return; // pictures have no text
         _editBefore = before ?? _board.Snapshot();
+        if (UsePhoneEditor)
+        {
+            NoteEditor.Open(item);
+            return;
+        }
         item.IsEditing = true;
         // Focus the text box once it has appeared.
         Dispatcher.UIThread.Post(() =>
@@ -807,7 +1301,43 @@ public partial class MainView : UserControl
     // Moving keyboard focus off the edit box ends editing (see OnLostFocus).
     private void EndEditing()
     {
+        NoteEditor.Finish();
         if (_board.Items.Any(i => i.IsEditing)) Viewport.Focus();
+    }
+
+    // Phones: a note is too small to type into on the board, so editing opens a full-screen page (NoteEditorView).
+    private bool UsePhoneEditor => _touchMode && Classes.Contains("compact");
+
+    private void OnPhoneEditFinished()
+    {
+        if (NoteEditor.Item is not { } item) return;
+        item.Text = NoteEditor.Text;
+        if (item is NoteViewModel && NoteEditor.NoteColor is { } color && !color.Equals(item.Color, StringComparison.OrdinalIgnoreCase))
+        {
+            item.Color = color;
+            // New notes come in the last color used, as they do with the swatches.
+            _noteColor = color;
+            UpdateNoteColorChip();
+        }
+        // Empty text would be invisible, so it goes away.
+        if (item is TextViewModel && string.IsNullOrWhiteSpace(item.Text)) _board.Remove(new[] { item });
+        if (_editBefore is { } before)
+        {
+            _editBefore = null;
+            _board.Commit(before);
+        }
+        Viewport.Focus();
+        UpdateSelectionBar();
+    }
+
+    private void OnEditorSwatch(PaletteColor color)
+    {
+        if (color.IsPicker)
+        {
+            Viewport.Focus(); // puts the keyboard away, so it doesn't cover the picker (it comes back after)
+            ShowColorPicker(NoteEditor.NoteColor ?? _noteColor);
+        }
+        else NoteEditor.SetColor(color.Hex);
     }
 
     private void OnLostFocus(object? sender, RoutedEventArgs e)
@@ -944,10 +1474,10 @@ public partial class MainView : UserControl
         Adorner.InvalidateVisual();
         HintText.Text = touch
             ? "Drag to move notes or the board  ·  Pinch to zoom  ·  Double-tap: new note or edit  ·  Long-press: more"
-            : "Drag frames and notes to move them  ·  Drag empty space, Space+drag or middle-drag: pan  ·  Shift+drag: select  ·  Scroll: zoom  ·  Drag a selected note's dots: draw an arrow  ·  Right-click: more";
+            : "Drag frames and notes to move them  ·  Drag empty space, Space+drag or middle-drag: pan  ·  Shift+drag: select  ·  Scroll: zoom  ·  Drag a selected note's dots: draw an arrow  ·  Right-click: more  ·  F1: help";
         EmptyHint.Text = touch
-            ? "Import a whiteboard exported as CSV, or double-tap anywhere to add a sticky note."
-            : "Import a whiteboard exported as CSV, drop a .csv file here, or double-click anywhere to add a sticky note.";
+            ? "Start from a template, import a whiteboard exported as CSV, or double-tap anywhere to add a sticky note."
+            : "Start from a template, import a whiteboard exported as CSV (or drop a .csv file here), or double-click anywhere to add a sticky note.";
         UpdateSelectionBar();
     }
 
@@ -1001,6 +1531,21 @@ public partial class MainView : UserControl
 
         StartPointerGesture(e.Pointer, position, isTouch, element);
         var boardPoint = ToBoard(position);
+
+        if (_viewOnly)
+        {
+            // Look, don't touch: a drag pans, even on a note, and a double-tap zooms to what's under it.
+            if (e.ClickCount == 2 && element is BoardItemViewModel seen)
+            {
+                EndGesture();
+                ZoomToItem(seen);
+            }
+            else
+            {
+                Pend(Gesture.Pan);
+            }
+            return;
+        }
 
         if (handle is { } h)
         {
@@ -1301,7 +1846,14 @@ public partial class MainView : UserControl
         EndGesture();
         if (pointer is not null) _touches.Remove(pointer); // its release goes to the menu, not here
         pointer?.Capture(null);
+        Buzz(HapticKind.LongPress);
         OpenContextMenu(point, target);
+    }
+
+    // Vibration feedback, for fingers only.
+    private void Buzz(HapticKind kind)
+    {
+        if (_touchMode) Haptic?.Invoke(kind);
     }
 
     private void UpdateHover(Point position)
@@ -1386,7 +1938,7 @@ public partial class MainView : UserControl
     private void UpdateSelectionBar()
     {
         var editing = _board.Items.Any(i => i.IsEditing);
-        SelectionBar.IsVisible = _touchMode && !editing && _board.HasSelection;
+        SelectionBar.IsVisible = _touchMode && !editing && _board.HasSelection && !_viewOnly;
         SelectionEdit.IsVisible = _board.SelectedItems.ToList() is [not ImageViewModel];
     }
 
@@ -1419,6 +1971,7 @@ public partial class MainView : UserControl
         if (target is not null)
         {
             _board.Change(() => _board.Connect(from, target));
+            Buzz(HapticKind.Confirm);
         }
         else if (!from.Bounds.Contains(point))
         {
@@ -1434,9 +1987,12 @@ public partial class MainView : UserControl
 
     private void SetConnectTarget(BoardItemViewModel? target)
     {
+        if (target == _connectTarget) return;
         if (_connectTarget is not null) _connectTarget.IsDropTarget = false;
         _connectTarget = target;
-        if (target is not null) target.IsDropTarget = true;
+        if (target is null) return;
+        target.IsDropTarget = true;
+        Buzz(HapticKind.Tick);
     }
 
     // ---------- Context menus ----------
@@ -1451,6 +2007,22 @@ public partial class MainView : UserControl
             PlacementGravity = Avalonia.Controls.Primitives.PopupPositioning.PopupGravity.BottomRight,
             PlacementRect = new Rect(screen, new Size(1, 1)),
         };
+        if (_viewOnly)
+        {
+            // Only things that leave the board as it is.
+            if (target is BoardItemViewModel seen)
+            {
+                menu.Items.Add(MenuEntry("Zoom to this", () => ZoomToItem(seen)));
+                if (seen is not ImageViewModel && Outline.ItemText(seen) is { } words)
+                    menu.Items.Add(MenuEntry("Copy text", () => _ = Top?.Clipboard?.SetTextAsync(words)));
+            }
+            menu.Items.Add(MenuEntry("Zoom to fit", ZoomToFit, "Ctrl+0"));
+            menu.Items.Add(MenuEntry("Outline", ShowOutline));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(MenuEntry("Turn off view only", () => SetViewOnly(false)));
+            menu.Open(Viewport);
+            return;
+        }
         switch (target)
         {
             case BoardItemViewModel item:
@@ -1483,7 +2055,7 @@ public partial class MainView : UserControl
     {
         items.Add(MenuEntry("Edit text", EditSelection, "Enter"));
         var colors = new MenuItem { Header = "Color" };
-        foreach (var color in Palette.Notes)
+        foreach (var color in _swatchColors.Where(c => !c.IsPicker))
         {
             var swatch = new MenuItem
             {
@@ -1506,11 +2078,14 @@ public partial class MainView : UserControl
             swatch.Click += (_, _) => ApplyColor(color.Hex);
             colors.Items.Add(swatch);
         }
+        colors.Items.Add(new Separator());
+        colors.Items.Add(MenuEntry("More colors…", OpenColorPicker));
         items.Add(colors);
         items.Add(new Separator());
         items.Add(MenuEntry("Copy", () => _ = CopySelectionAsync(), "Ctrl+C"));
         items.Add(MenuEntry("Cut", () => _ = CutSelectionAsync(), "Ctrl+X"));
         items.Add(MenuEntry("Duplicate", () => _board.Change(_board.DuplicateSelection), "Ctrl+D"));
+        if (CanTidy()) items.Add(MenuEntry("Tidy up", TidySelection));
         items.Add(new Separator());
         items.Add(MenuEntry("Bring to front", () => _board.Change(_board.BringToFront)));
         items.Add(MenuEntry("Send to back", () => _board.Change(_board.SendToBack)));
@@ -1518,6 +2093,7 @@ public partial class MainView : UserControl
         items.Add(MenuEntry("Add sticky note here", () => AddNoteAt(_contextPoint)));
         items.Add(MenuEntry("Paste here", () => _ = PasteAsync(_contextPoint)));
         items.Add(MenuEntry("Export selection as PNG…", () => _ = ExportPngAsync()));
+        if (Share is not null) items.Add(MenuEntry("Share as picture…", () => SharePicture(wholeBoard: false)));
         items.Add(new Separator());
         items.Add(MenuEntry("Delete", () => _board.Change(_board.DeleteSelected), "Delete"));
     }
@@ -1566,12 +2142,20 @@ public partial class MainView : UserControl
 
     private Point? _lastPointer;
     private bool _fitOnResize; // the board was just opened and nobody has touched the view yet
+    private Rect? _fitArea;    // what to keep in view then: null for the whole board
+
+    private void RefitView()
+    {
+        if (_fitArea is { } area) ZoomToArea(area);
+        else ZoomToFit();
+    }
 
     // Fits a newly opened board in view, and keeps it fitted while the view is still settling into its size
     // (on phones it can resize a few times at startup), until the user presses on the board or zooms.
     private void FitBoard()
     {
         _fitOnResize = true;
+        _fitArea = null;
         ZoomToFit();
     }
 
@@ -1586,12 +2170,19 @@ public partial class MainView : UserControl
 
     private void ZoomToFit()
     {
-        var (width, height) = (Viewport.Bounds.Width, Viewport.Bounds.Height);
-        if (_board.Extent() is not { } extent || width < 1)
+        if (_board.Extent() is not { } extent || Viewport.Bounds.Width < 1)
         {
             ResetView();
             return;
         }
+        ZoomToArea(extent);
+    }
+
+    // Fits an area of the board in view, no closer than 100%.
+    private void ZoomToArea(Rect extent)
+    {
+        var (width, height) = (Viewport.Bounds.Width, Viewport.Bounds.Height);
+        if (width < 1) return;
         // Leave room around the content, plus extra on top for frame titles.
         var area = new Rect(extent.X - 60, extent.Y - 140, extent.Width + 120, extent.Height + 200);
         var scale = Math.Clamp(Math.Min(width / area.Width, height / area.Height), MinZoom, 1);
@@ -1650,6 +2241,59 @@ public partial class MainView : UserControl
             e.Handled = true;
             return;
         }
+        if (Tour.IsVisible)
+        {
+            Tour.HandleKey(e.Key);
+            e.Handled = true;
+            return;
+        }
+        if (OutlineSheet.IsVisible)
+        {
+            if (e.Key == Key.Escape)
+            {
+                OutlineSheet.Close();
+                e.Handled = true;
+            }
+            return;
+        }
+        if (TemplatePicker.IsVisible)
+        {
+            if (e.Key == Key.Escape)
+            {
+                TemplatePicker.Close();
+                e.Handled = true;
+            }
+            return;
+        }
+        if (ColorPicker.IsVisible)
+        {
+            if (e.Key == Key.Escape)
+            {
+                ColorPicker.Close();
+                e.Handled = true;
+            }
+            return; // the hex box takes the rest
+        }
+        // The phone editor's text box takes the keys; Esc, or Enter in a frame title, finishes.
+        if (NoteEditor.IsVisible)
+        {
+            if (e.Key == Key.Escape || (e.Key == Key.Enter && NoteEditor.Item is FrameViewModel))
+            {
+                NoteEditor.Finish();
+                e.Handled = true;
+            }
+            return;
+        }
+        // The help screen scrolls with the keyboard; board shortcuts are off while it's open.
+        if (Help.IsVisible)
+        {
+            if (e.Key is Key.Escape or Key.F1)
+            {
+                Help.Close();
+                e.Handled = true;
+            }
+            return;
+        }
 
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
@@ -1683,6 +2327,11 @@ public partial class MainView : UserControl
         if (!arrow) FinishNudge();
 
         e.Handled = true;
+        if (_viewOnly && ChangesBoard(e.Key, ctrl))
+        {
+            if (!arrow) ShowToast("View only is on. Turn it off to make changes.");
+            return;
+        }
         switch (e.Key)
         {
             case Key.N when ctrl: _ = NewBoardAsync(); break;
@@ -1708,6 +2357,7 @@ public partial class MainView : UserControl
             case Key.N when !ctrl: AddNoteAt(PointerOrCenter(_lastPointer)); break;
             case Key.T when !ctrl: AddTextAt(PointerOrCenter(_lastPointer)); break;
             case Key.F when !ctrl: AddFrameAt(PointerOrCenter(_lastPointer)); break;
+            case Key.F1: ShowHelp(); break;
             case Key.Space:
                 _spaceHeld = true;
                 Cursor = _handCursor;
@@ -1716,6 +2366,12 @@ public partial class MainView : UserControl
             default: e.Handled = false; break;
         }
     }
+
+    // Shortcuts that change the board (off in view-only mode).
+    private static bool ChangesBoard(Key key, bool ctrl) => ctrl
+        ? key is Key.Z or Key.Y or Key.X or Key.V or Key.D
+        : key is Key.Delete or Key.Back or Key.Enter or Key.N or Key.T or Key.F
+            or Key.Left or Key.Right or Key.Up or Key.Down;
 
     private void OnKeyUp(object? sender, KeyEventArgs e)
     {
@@ -1778,6 +2434,12 @@ public partial class MainView : UserControl
     private void OnBackRequested(object? sender, RoutedEventArgs e)
     {
         if (DialogLayer.IsVisible) CloseDialog(null);
+        else if (Tour.IsVisible) Tour.Close();
+        else if (ColorPicker.IsVisible) ColorPicker.Close();
+        else if (NoteEditor.IsVisible) NoteEditor.Finish();
+        else if (TemplatePicker.IsVisible) TemplatePicker.Close();
+        else if (OutlineSheet.IsVisible) OutlineSheet.Close();
+        else if (Help.IsVisible) Help.Close();
         else if (_board.Items.Any(i => i.IsEditing)) EndEditing();
         else if (CompactSearch.IsVisible) CloseSearch();
         else if (_board.HasSelection) _board.ClearSelection();

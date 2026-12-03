@@ -1,0 +1,292 @@
+<!-- The quick tour: a few cards that show how the board works on a touch screen. It opens by itself the first time
+     the app starts on a phone or tablet, and again from the menu or the help screen. Swipe or tap Next to go on.
+     The illustrations are drawn on a 280×140 canvas that scales down on small screens. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:StoryBoarder.Controls"
+             x:Class="StoryBoarder.Views.TourView"
+             Background="{DynamicResource ScrimBrush}">
+    <UserControl.Styles>
+        <!-- All pages sit on top of each other (so the card is as tall as the tallest one and doesn't jump); the
+             current one fades in. -->
+        <Style Selector="StackPanel.page">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.2"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="StackPanel.page.current">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="IsHitTestVisible" Value="True"/>
+        </Style>
+        <Style Selector="Border.art">
+            <Setter Property="Height" Value="170"/>
+            <Setter Property="Background" Value="{DynamicResource TintBrush}"/>
+            <Setter Property="CornerRadius" Value="16,16,0,0"/>
+            <Setter Property="Padding" Value="12"/>
+        </Style>
+        <Style Selector="StackPanel.page > TextBlock.title">
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Margin" Value="24,20,24,8"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="StackPanel.page > TextBlock.body">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="LineHeight" Value="22"/>
+            <Setter Property="Foreground" Value="{DynamicResource BodyTextBrush}"/>
+            <Setter Property="Margin" Value="24,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <!-- Page dots: the current page's is a wider accent pill. -->
+        <Style Selector="Border.dot">
+            <Setter Property="Width" Value="6"/>
+            <Setter Property="Height" Value="6"/>
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Background" Value="{DynamicResource SubtleBorderBrush}"/>
+        </Style>
+        <Style Selector="Border.dot.current">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+        </Style>
+        <!-- Pieces of the illustrations. -->
+        <Style Selector="Border.note">
+            <Setter Property="BorderBrush" Value="#14000000"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="2"/>
+            <Setter Property="BoxShadow" Value="0 1 3 0 #1A000000"/>
+        </Style>
+        <Style Selector="Border.note > TextBlock">
+            <Setter Property="FontSize" Value="9"/>
+            <Setter Property="Foreground" Value="#1F1F1F"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="5"/>
+        </Style>
+        <Style Selector="Border.bar">
+            <Setter Property="Background" Value="{DynamicResource ChromeBrush}"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BoxShadow" Value="0 2 8 0 #1A000000"/>
+        </Style>
+        <Style Selector="Border.bar c|Icon">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
+        </Style>
+        <Style Selector="Ellipse.finger">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Fill" Value="#337048E8"/>
+            <Setter Property="Stroke" Value="#7048E8"/>
+            <Setter Property="StrokeThickness" Value="1.5"/>
+        </Style>
+        <Style Selector="Ellipse.dot">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Fill" Value="White"/>
+            <Setter Property="Stroke" Value="#7048E8"/>
+            <Setter Property="StrokeThickness" Value="1.5"/>
+        </Style>
+        <Style Selector="Rectangle.outline">
+            <Setter Property="Stroke" Value="#7048E8"/>
+            <Setter Property="StrokeThickness" Value="1.5"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Border x:Name="Card" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="16"
+                Background="{DynamicResource ChromeBrush}" CornerRadius="16" BoxShadow="0 8 32 0 #33000000">
+            <StackPanel>
+                <Panel>
+                    <Grid x:Name="Pages">
+                        <!-- 1. Welcome -->
+                        <StackPanel Classes="page">
+                            <Border Classes="art">
+                                <Viewbox>
+                                    <Canvas Width="280" Height="140">
+                                        <TextBlock Canvas.Left="24" Canvas.Top="8" Text="Act one" FontSize="10" Foreground="{DynamicResource MutedTextBrush}"/>
+                                        <Border Canvas.Left="24" Canvas.Top="24" Width="160" Height="96" Background="{DynamicResource FrameBrush}"
+                                                BorderBrush="{DynamicResource FrameBorderBrush}" BorderThickness="1"/>
+                                        <Border Classes="note" Canvas.Left="36" Canvas.Top="44" Width="56" Height="56" Background="#FFF9B1">
+                                            <TextBlock Text="Hero leaves home"/>
+                                        </Border>
+                                        <Border Classes="note" Canvas.Left="116" Canvas.Top="44" Width="56" Height="56" Background="#A6CCF5">
+                                            <TextBlock Text="Meets the mentor"/>
+                                        </Border>
+                                        <Path Data="M92 72 H111 M111 68.5 L116 72 L111 75.5 Z" Stroke="{DynamicResource ArrowBrush}" Fill="{DynamicResource ArrowBrush}"
+                                              StrokeThickness="1.5" StrokeJoin="Round"/>
+                                        <Border Classes="note" Canvas.Left="204" Canvas.Top="20" Width="56" Height="56" Background="#FFCEE0">
+                                            <TextBlock Text="What if she lies?"/>
+                                        </Border>
+                                        <Border Canvas.Left="204" Canvas.Top="86" Width="56" Height="38" Background="{DynamicResource PlaceholderBrush}"
+                                                BorderBrush="{DynamicResource FrameBorderBrush}" BorderThickness="1">
+                                            <c:Icon Data="{StaticResource Icon.Image}" Width="16" Height="16" Foreground="{DynamicResource MutedTextBrush}"/>
+                                        </Border>
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock Classes="title" Text="Welcome to Story Boarder"/>
+                            <TextBlock Classes="body" Text="Plan your story on an infinite board: sticky notes for scenes and ideas, frames for acts and chapters, and arrows for what leads where. Here's how it works."/>
+                        </StackPanel>
+
+                        <!-- 2. Adding things -->
+                        <StackPanel Classes="page">
+                            <Border Classes="art">
+                                <Viewbox>
+                                    <Canvas Width="280" Height="140">
+                                        <Border Classes="note" Canvas.Left="100" Canvas.Top="6" Width="60" Height="60" Background="#FFF9B1">
+                                            <TextBlock Text="A new idea"/>
+                                        </Border>
+                                        <Ellipse Canvas.Left="143" Canvas.Top="45" Width="34" Height="34" Stroke="#7048E8"
+                                                 StrokeThickness="1.5" Opacity="0.35"/>
+                                        <Ellipse Classes="finger" Canvas.Left="147" Canvas.Top="49" Width="26" Height="26"/>
+                                        <Border Classes="bar" Canvas.Left="50" Canvas.Top="92" Width="180" Height="38">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="16">
+                                                <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                                    <c:Icon Data="{StaticResource Icon.Note}"/>
+                                                    <Border Width="7" Height="7" CornerRadius="2" Background="#FFF9B1"
+                                                            BorderBrush="#33000000" BorderThickness="1" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <c:Icon Data="{StaticResource Icon.Text}" VerticalAlignment="Center"/>
+                                                <c:Icon Data="{StaticResource Icon.Frame}" VerticalAlignment="Center"/>
+                                                <c:Icon Data="{StaticResource Icon.Image}" VerticalAlignment="Center"/>
+                                                <c:Icon Data="{StaticResource Icon.Color}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock Classes="title" Text="Add to your board"/>
+                            <TextBlock x:Name="AddBody" Classes="body"/>
+                        </StackPanel>
+
+                        <!-- 3. Moving around -->
+                        <StackPanel Classes="page">
+                            <Border Classes="art">
+                                <Viewbox>
+                                    <Canvas Width="280" Height="140">
+                                        <Rectangle Canvas.Left="40" Canvas.Top="46" Width="60" Height="60" Fill="#D5F692" Opacity="0.45"
+                                                   Stroke="{DynamicResource MutedTextBrush}" StrokeThickness="1" StrokeDashArray="3,3"/>
+                                        <Path Data="M104 74 C128 40 148 34 166 45" Stroke="#7048E8" StrokeThickness="2"
+                                              StrokeDashArray="2,2" StrokeLineCap="Round"/>
+                                        <Path Data="M171 49 L162.5 48.5 L167 41.5 Z" Fill="#7048E8"/>
+                                        <Border Classes="note" Canvas.Left="174" Canvas.Top="30" Width="64" Height="64" Background="#D5F692"
+                                                BoxShadow="0 4 10 0 #26000000">
+                                            <TextBlock Text="Act two begins"/>
+                                        </Border>
+                                        <Ellipse Classes="finger" Canvas.Left="213" Canvas.Top="72"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock Classes="title" Text="Move around"/>
+                            <TextBlock Classes="body" Text="Drag empty space to move around the board, and pinch with two fingers to zoom. Drag a note to move it. Drag a frame and everything inside it comes along."/>
+                        </StackPanel>
+
+                        <!-- 4. Writing and arrows -->
+                        <StackPanel Classes="page">
+                            <Border Classes="art">
+                                <Viewbox>
+                                    <Canvas Width="280" Height="140">
+                                        <Border Classes="note" Canvas.Left="34" Canvas.Top="38" Width="64" Height="64" Background="#FFF9B1">
+                                            <TextBlock Text="The storm hits"/>
+                                        </Border>
+                                        <Rectangle Classes="outline" Canvas.Left="31" Canvas.Top="35" Width="70" Height="70"/>
+                                        <Ellipse Classes="dot" Canvas.Left="62" Canvas.Top="31"/>
+                                        <Ellipse Classes="dot" Canvas.Left="62" Canvas.Top="101"/>
+                                        <Ellipse Classes="dot" Canvas.Left="27" Canvas.Top="66"/>
+                                        <Border Classes="note" Canvas.Left="182" Canvas.Top="38" Width="64" Height="64" Background="#A6CCF5">
+                                            <TextBlock Text="They take shelter"/>
+                                        </Border>
+                                        <Rectangle Classes="outline" Canvas.Left="179" Canvas.Top="35" Width="70" Height="70" Opacity="0.5"/>
+                                        <Path Data="M101 70 H173 M173 65.5 L180 70 L173 74.5 Z" Stroke="#7048E8" Fill="#7048E8"
+                                              StrokeThickness="2" StrokeJoin="Round" Opacity="0.85"/>
+                                        <Ellipse Classes="dot" Canvas.Left="97" Canvas.Top="66"/>
+                                        <Ellipse Classes="finger" Canvas.Left="150" Canvas.Top="75"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock Classes="title" Text="Write and connect"/>
+                            <TextBlock Classes="body" Text="Double-tap a note to write in it. To draw an arrow, tap a note, then pull one of the dots on its edges onto another note. Drop it on empty space instead for a new, connected note."/>
+                        </StackPanel>
+
+                        <!-- 5. Selecting -->
+                        <StackPanel Classes="page">
+                            <Border Classes="art">
+                                <Viewbox>
+                                    <Canvas Width="280" Height="140">
+                                        <Border Classes="bar" Canvas.Left="56" Canvas.Top="6" Width="168" Height="38">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="16">
+                                                <c:Icon Data="{StaticResource Icon.Edit}" VerticalAlignment="Center"/>
+                                                <c:Icon Data="{StaticResource Icon.Color}" VerticalAlignment="Center"/>
+                                                <c:Icon Data="{StaticResource Icon.Duplicate}" VerticalAlignment="Center"/>
+                                                <c:Icon Data="{StaticResource Icon.Delete}" VerticalAlignment="Center"/>
+                                                <c:Icon Data="{StaticResource Icon.More}" StrokeWidth="3" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="note" Canvas.Left="110" Canvas.Top="62" Width="60" Height="60" Background="#FF9D48">
+                                            <TextBlock Text="Plot twist!"/>
+                                        </Border>
+                                        <Rectangle Classes="outline" Canvas.Left="107" Canvas.Top="59" Width="66" Height="66"/>
+                                        <Rectangle Canvas.Left="169" Canvas.Top="121" Width="8" Height="8" Fill="White"
+                                                   Stroke="#7048E8" StrokeThickness="1.5"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock Classes="title" Text="Select and change"/>
+                            <TextBlock Classes="body" Text="Tap anything to select it: a bar appears to edit, recolor, duplicate or delete it. Long-press for every option. To select several things, turn on the select-area button and drag across them."/>
+                        </StackPanel>
+
+                        <!-- 6. Saving -->
+                        <StackPanel Classes="page">
+                            <Border Classes="art">
+                                <Viewbox>
+                                    <Canvas Width="280" Height="140">
+                                        <Border Canvas.Left="44" Canvas.Top="6" Width="30" Height="30" CornerRadius="6" Background="{DynamicResource CheckedBrush}">
+                                            <c:Icon Data="{StaticResource Icon.Menu}" Width="16" Height="16" Foreground="{DynamicResource AccentTextBrush}"/>
+                                        </Border>
+                                        <Border Classes="bar" Canvas.Left="44" Canvas.Top="42" Width="140" Padding="4">
+                                            <StackPanel>
+                                                <TextBlock Text="New board" FontSize="11" Foreground="{DynamicResource TextBrush}" Margin="8,4"/>
+                                                <TextBlock Text="Open…" FontSize="11" Foreground="{DynamicResource TextBrush}" Margin="8,4"/>
+                                                <Border Background="{DynamicResource SoftAccentBrush}" CornerRadius="4">
+                                                    <TextBlock Text="Save" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" Margin="8,4"/>
+                                                </Border>
+                                                <TextBlock Text="Help" FontSize="11" Foreground="{DynamicResource TextBrush}" Margin="8,4"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Ellipse Canvas.Left="196" Canvas.Top="38" Width="64" Height="64" Fill="{DynamicResource ChromeBrush}"
+                                                 Stroke="{DynamicResource ChromeBorderBrush}" StrokeThickness="1"/>
+                                        <c:Icon Canvas.Left="213" Canvas.Top="55" Width="30" Height="30" Data="{StaticResource Icon.Save}"
+                                                Foreground="#7048E8"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock Classes="title" Text="Your work is kept"/>
+                            <TextBlock Classes="body" Text="Your board stays on this device, even if you close the app. To keep a file you can back up, share or open on a computer, open the menu at the top left and tap Save. Help and this tour are in that menu too."/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Button x:Name="SkipButton" Classes="tool" Content="Skip" Click="Skip_Click" Foreground="{DynamicResource MutedTextBrush}"
+                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"/>
+                </Panel>
+
+                <DockPanel Margin="18,18,18,18">
+                    <StackPanel x:Name="Dots" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6"
+                                VerticalAlignment="Center" Margin="6,0,0,0"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+                        <Button x:Name="BackButton" Classes="tool" Content="Back" Click="Back_Click" Foreground="{DynamicResource MutedTextBrush}"/>
+                        <Button x:Name="NextButton" Classes="primary" Content="Next" Click="Next_Click"/>
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode: the board color from App.axaml's Dark dictionary, so starting up doesn't flash white. -->
+    <color name="board_background">#16181D</color>
+</resources>

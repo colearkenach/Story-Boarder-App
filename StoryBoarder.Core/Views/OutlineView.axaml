@@ -1,0 +1,50 @@
+<!-- The outline: the board as a list, frame by frame (Services/Outline.cs). Tap an item to go to it on the board; copy,
+     share or save the list as text. Full screen on phones, a sheet over the board on bigger screens. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:StoryBoarder.Controls"
+             x:Class="StoryBoarder.Views.OutlineView">
+    <UserControl.Styles>
+        <Style Selector="Button.entry">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="8,7"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+        <Style Selector="Button.entry:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+        </Style>
+        <Style Selector="Button.entry:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PressedBrush}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel x:Name="Backdrop" Background="{DynamicResource ScrimBrush}">
+        <Border x:Name="Sheet" Background="{DynamicResource ChromeBrush}" CornerRadius="14" MaxWidth="640" Margin="24"
+                BoxShadow="0 8 32 0 #33000000" ClipToBounds="True">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource ChromeBorderBrush}" BorderThickness="0,0,0,1" Padding="20,8,8,8">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Classes="tool" Click="Close_Click" ToolTip.Tip="Close (Esc)">
+                            <c:Icon Data="{StaticResource Icon.Close}"/>
+                        </Button>
+                        <TextBlock Text="Outline" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+                <!-- What to do with the outline as text. -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource ChromeBorderBrush}" BorderThickness="0,1,0,0" Padding="16,10">
+                    <WrapPanel HorizontalAlignment="Right">
+                        <Button Classes="secondary" Content="Copy text" Click="Copy_Click" Margin="0,0,8,0"
+                                ToolTip.Tip="Copy the outline, to paste into a document or message"/>
+                        <Button x:Name="SaveButton" Classes="secondary" Content="Save as text…" Click="Save_Click" Margin="0,0,8,0"/>
+                        <Button x:Name="ShareButton" Classes="primary" Content="Share…" Click="Share_Click"/>
+                    </WrapPanel>
+                </Border>
+                <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="Contents" Margin="12,8,12,20"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Panel>
+</UserControl>

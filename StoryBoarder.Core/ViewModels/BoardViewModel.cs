@@ -324,6 +324,64 @@ public sealed class BoardViewModel : ObservableObject
     }
 
     /// <summary>Frames row by row, top to bottom and left to right.</summary>
+    /// <summary>
+    /// Items in rows, top to bottom, each row left to right. An item joins the row above if its top is above the
+    /// middle of that row's first item.
+    /// </summary>
+    public static List<List<BoardItemViewModel>> InRows(IEnumerable<BoardItemViewModel> items)
+    {
+        var rows = new List<List<BoardItemViewModel>>();
+        foreach (var item in items.OrderBy(i => i.Y))
+        {
+            if (rows.Count > 0 && item.Y < rows[^1][0].Center.Y) rows[^1].Add(item);
+            else rows.Add([item]);
+        }
+        foreach (var row in rows) row.Sort((a, b) => a.X.CompareTo(b.X));
+        return rows;
+    }
+
+    /// <summary>
+    /// Lines items up in a grid, in reading order, with even gaps, starting at <paramref name="origin"/> (top-left).
+    /// It keeps as many columns as the longest row has now, so a rough grid becomes a neat one and a row stays a row.
+    /// With <paramref name="fitWidth"/> (a frame's inside) it uses as many columns as fit in that width instead.
+    /// Returns the area they take up.
+    /// </summary>
+    public static Rect Tidy(IReadOnlyCollection<BoardItemViewModel> items, Point origin, double gap = 24, double? fitWidth = null)
+    {
+        var rows = InRows(items);
+        var ordered = rows.SelectMany(row => row).ToList();
+        int columns;
+        if (fitWidth is { } width)
+        {
+            var widest = ordered.Max(i => i.Width);
+            columns = Math.Clamp((int)Math.Floor((width + gap) / (widest + gap)), 1, ordered.Count);
+        }
+        else
+        {
+            columns = Math.Max(1, rows.Max(row => row.Count));
+            // A single column of many reads better as a grid.
+            if (columns == 1 && ordered.Count > 4) columns = (int)Math.Ceiling(Math.Sqrt(ordered.Count));
+        }
+        var widths = new double[columns];
+        for (var i = 0; i < ordered.Count; i++) widths[i % columns] = Math.Max(widths[i % columns], ordered[i].Width);
+        var y = origin.Y;
+        var right = origin.X;
+        for (var start = 0; start < ordered.Count; start += columns)
+        {
+            var row = ordered.Skip(start).Take(columns).ToList();
+            var x = origin.X;
+            for (var c = 0; c < row.Count; c++)
+            {
+                row[c].X = x;
+                row[c].Y = y;
+                x += widths[c] + gap;
+            }
+            right = Math.Max(right, x - gap);
+            y += row.Max(i => i.Height) + gap;
+        }
+        return new Rect(origin.X, origin.Y, right - origin.X, y - gap - origin.Y);
+    }
+
     public IEnumerable<FrameViewModel> FramesInReadingOrder() =>
         Items.OfType<FrameViewModel>().OrderBy(f => Math.Round(f.Y / 200)).ThenBy(f => f.X);
 

@@ -1,0 +1,50 @@
+<!-- The template picker: a card for each starter board (Models/Templates.cs), with a small picture of it. Full screen
+     on phones, a sheet over the board on bigger screens. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:StoryBoarder.Controls"
+             x:Class="StoryBoarder.Views.TemplatesView">
+    <UserControl.Styles>
+        <Style Selector="Button.card">
+            <Setter Property="Background" Value="{DynamicResource TintBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="6"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Top"/>
+        </Style>
+        <Style Selector="Button.card:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+        </Style>
+        <Style Selector="Button.card:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PressedBrush}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel x:Name="Backdrop" Background="{DynamicResource ScrimBrush}">
+        <Border x:Name="Sheet" Background="{DynamicResource ChromeBrush}" CornerRadius="14" MaxWidth="760" Margin="24"
+                BoxShadow="0 8 32 0 #33000000" ClipToBounds="True">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource ChromeBorderBrush}" BorderThickness="0,0,0,1" Padding="20,8,8,8">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Classes="tool" Click="Close_Click" ToolTip.Tip="Close (Esc)">
+                            <c:Icon Data="{StaticResource Icon.Close}"/>
+                        </Button>
+                        <TextBlock Text="Start from a template" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+                <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="14,12,14,20">
+                        <TextBlock x:Name="Intro" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="6,0,6,6"/>
+                        <UniformGrid x:Name="Cards" Columns="3"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Panel>
+</UserControl>

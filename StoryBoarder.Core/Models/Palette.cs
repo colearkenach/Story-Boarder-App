@@ -1,6 +1,12 @@
 namespace StoryBoarder.Models;
 
-public sealed record PaletteColor(string Name, string Hex);
+/// <summary>A swatch. <see cref="IsPicker"/>: the "+" swatch at the end of a row, which opens the color picker.</summary>
+public sealed record PaletteColor(string Name, string Hex, bool IsPicker = false)
+{
+    public static readonly PaletteColor Picker = new("More colors", "", IsPicker: true);
+
+    public static bool IsDefault(string hex) => Palette.Notes.Any(c => c.Hex.Equals(hex, StringComparison.OrdinalIgnoreCase));
+}
 
 /// <summary>Miro's sticky-note colors.</summary>
 public static class Palette
