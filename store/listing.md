@@ -23,8 +23,11 @@ Plan your story on an infinite board of sticky notes, frames, arrows & pictures.
 ```
 Story Boarder is a whiteboard made for planning stories. Lay out your plot, characters and world on an infinite board, move things around until the story clicks, and keep it all in your pocket.
 
+Start in seconds
+• Templates to fill in: storyboard, three acts, hero's journey, character profile, mind map and to-do board
+
 Put anything on the board
-• Sticky notes in eight colors, with text that shrinks to fit
+• Sticky notes in any color, with text that shrinks to fit
 • Frames that group notes into acts, chapters, characters or places. Move a frame and everything in it comes along
 • Arrows between notes, for cause and effect, timelines, or who knows whom
 • Text for titles and headings
@@ -36,12 +39,21 @@ Made for touch
 • Drag the dots around a note to draw an arrow, or drop it on empty space to add a connected note
 • Long-press anything for more options
 • Select several items at once to move, recolor, duplicate or delete them together
+• Write in a roomy full-screen editor on phones
+• Tidy up: line messy notes up in a neat grid in one tap
+
+Read and share
+• Outline: your board as a list, frame by frame, to copy or share as text
+• View only: read and present your board without moving anything by accident
+• Share the board as a picture, a file or text, with any app
+• Send ideas in from other apps: each line of a list becomes a sticky note
 
 And also
+• Light and dark themes
 • Undo and redo
 • Search your board and jump from match to match
 • Jump straight to any frame
-• Export the whole board, or just part of it, as a picture to share
+• Export the whole board, or just part of it, as a picture
 • Import whiteboards exported as CSV, with frames and notes laid out for you
 • Your work is kept if Android closes the app in the background
 

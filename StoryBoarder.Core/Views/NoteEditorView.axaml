@@ -1,0 +1,25 @@
+<!-- The phone editor: on small touch screens, editing a note, text or frame title opens this full-screen page instead
+     of typing into the tiny note on the board. Big text, the note's color behind it, and the color swatches above. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="StoryBoarder.Views.NoteEditorView">
+    <Border x:Name="Page" Background="{DynamicResource BoardBrush}">
+        <DockPanel x:Name="Body">
+            <Border DockPanel.Dock="Top" Background="{DynamicResource ChromeBrush}"
+                    BorderBrush="{DynamicResource ChromeBorderBrush}" BorderThickness="0,0,0,1" Padding="20,8,12,8">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="primary" Content="Done" Click="Done_Click" MinHeight="40"
+                            Padding="18,6" VerticalContentAlignment="Center"/>
+                    <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+            <!-- Note colors: the defaults, recent picks and "+" for any color (wrapping, so "+" is always in sight). -->
+            <WrapPanel x:Name="Swatches" DockPanel.Dock="Top" Margin="14,10,14,0"/>
+            <Border x:Name="Paper" Margin="16" CornerRadius="6" BorderBrush="#14000000" BorderThickness="1"
+                    BoxShadow="0 2 8 0 #1A000000">
+                <TextBox x:Name="Box" Classes="edit" AcceptsReturn="True" TextWrapping="Wrap" FontSize="22"
+                         Padding="18,16" VerticalContentAlignment="Top"/>
+            </Border>
+        </DockPanel>
+    </Border>
+</UserControl>

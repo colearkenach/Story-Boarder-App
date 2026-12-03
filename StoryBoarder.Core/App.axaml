@@ -1,8 +1,9 @@
-<Application xmlns="https://github.com/avaloniaui"
+﻿<Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="StoryBoarder.App"
-             RequestedThemeVariant="Light">
-    <!-- The board is designed light (paper-like notes), so the app stays light even in dark mode. -->
+             RequestedThemeVariant="Default">
+    <!-- Light or dark follows the system, unless the user picks one (☰ → Appearance; see App.ApplyTheme).
+         Sticky notes keep their paper colors in both. -->
     <Application.Styles>
         <FluentTheme />
     </Application.Styles>
@@ -11,6 +12,63 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://StoryBoarder.Core/Views/Icons.axaml"/>
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- The app's colors. Use them with DynamicResource so they change with the theme. -->
+            <SolidColorBrush x:Key="AccentBrush" Color="#7048E8"/>
+            <SolidColorBrush x:Key="AccentHoverBrush" Color="#6741D9"/>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <!-- Toolbars, floating bars, sheets and message boxes. -->
+                    <SolidColorBrush x:Key="ChromeBrush" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="ChromeBorderBrush" Color="#E3E5EA"/>
+                    <SolidColorBrush x:Key="TextBrush" Color="#1F2430"/>
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#6B7180"/>
+                    <SolidColorBrush x:Key="BodyTextBrush" Color="#4A5060"/>
+                    <SolidColorBrush x:Key="HoverBrush" Color="#EEF0F5"/>
+                    <SolidColorBrush x:Key="PressedBrush" Color="#DFE3EC"/>
+                    <SolidColorBrush x:Key="CheckedBrush" Color="#E8E1FD"/>
+                    <!-- Accent-colored text and icons: links, checked buttons, help icons. -->
+                    <SolidColorBrush x:Key="AccentTextBrush" Color="#5A35D6"/>
+                    <SolidColorBrush x:Key="SoftAccentBrush" Color="#F0ECFD"/>
+                    <SolidColorBrush x:Key="TintBrush" Color="#F4F2FB"/>
+                    <SolidColorBrush x:Key="FieldBrush" Color="#F1F3F7"/>
+                    <SolidColorBrush x:Key="ScrimBrush" Color="#59000000"/>
+                    <!-- The board. -->
+                    <SolidColorBrush x:Key="BoardBrush" Color="#F7F8FA"/>
+                    <SolidColorBrush x:Key="GridDotBrush" Color="#CDD1DA"/>
+                    <SolidColorBrush x:Key="FrameBrush" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="FrameBorderBrush" Color="#DADDE3"/>
+                    <SolidColorBrush x:Key="ArrowBrush" Color="#5B6170"/>
+                    <SolidColorBrush x:Key="SubtleBorderBrush" Color="#B8BDC9"/>
+                    <SolidColorBrush x:Key="PlaceholderBrush" Color="#EEF0F5"/>
+                    <SolidColorBrush x:Key="ToastBrush" Color="#EB202329"/>
+                    <SolidColorBrush x:Key="ToastTextBrush" Color="#FFFFFF"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ChromeBrush" Color="#23262E"/>
+                    <SolidColorBrush x:Key="ChromeBorderBrush" Color="#363A44"/>
+                    <SolidColorBrush x:Key="TextBrush" Color="#E7E9EF"/>
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#9BA1AF"/>
+                    <SolidColorBrush x:Key="BodyTextBrush" Color="#C3C7D1"/>
+                    <SolidColorBrush x:Key="HoverBrush" Color="#2F333D"/>
+                    <SolidColorBrush x:Key="PressedBrush" Color="#3A3F4A"/>
+                    <SolidColorBrush x:Key="CheckedBrush" Color="#3A3166"/>
+                    <SolidColorBrush x:Key="AccentTextBrush" Color="#B3A0FF"/>
+                    <SolidColorBrush x:Key="SoftAccentBrush" Color="#2E2850"/>
+                    <SolidColorBrush x:Key="TintBrush" Color="#272338"/>
+                    <SolidColorBrush x:Key="FieldBrush" Color="#2C3038"/>
+                    <SolidColorBrush x:Key="ScrimBrush" Color="#99000000"/>
+                    <SolidColorBrush x:Key="BoardBrush" Color="#16181D"/>
+                    <SolidColorBrush x:Key="GridDotBrush" Color="#353A45"/>
+                    <SolidColorBrush x:Key="FrameBrush" Color="#21242B"/>
+                    <SolidColorBrush x:Key="FrameBorderBrush" Color="#3B404B"/>
+                    <SolidColorBrush x:Key="ArrowBrush" Color="#A3A9B7"/>
+                    <SolidColorBrush x:Key="SubtleBorderBrush" Color="#4A505C"/>
+                    <SolidColorBrush x:Key="PlaceholderBrush" Color="#2C3038"/>
+                    <SolidColorBrush x:Key="ToastBrush" Color="#F2E7E9EF"/>
+                    <SolidColorBrush x:Key="ToastTextBrush" Color="#16181D"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

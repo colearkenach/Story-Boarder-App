@@ -11,5 +11,12 @@
              on launch. -->
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"
                    android:value="ca-app-pub-5545029026903875~3008134147" />
+        <!-- Hands shared pictures and board files to other apps (Sharing.cs). The authority must match the one there. -->
+        <provider android:name="androidx.core.content.FileProvider"
+                  android:authorities="com.blackflamestudios.storyboarder.files"
+                  android:exported="false"
+                  android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_paths" />
+        </provider>
     </application>
 </manifest>

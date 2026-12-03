@@ -1,0 +1,60 @@
+<!-- Picks any color for notes (and frames): drag in the color area, type a hex code, or tap a swatch: colors already on
+     this board, recently picked ones, and the default colors. "Use this color" applies it like a palette swatch. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:StoryBoarder.Controls"
+             x:Class="StoryBoarder.Views.ColorPickerView">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
+            <Setter Property="Margin" Value="0,12,0,4"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel x:Name="Backdrop" Background="{DynamicResource ScrimBrush}">
+        <Border x:Name="Sheet" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="16"
+                Padding="20,12,20,16" Background="{DynamicResource ChromeBrush}" CornerRadius="16"
+                BoxShadow="0 8 32 0 #33000000">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,-8,8">
+                    <Button DockPanel.Dock="Right" Classes="tool" Click="Cancel_Click" ToolTip.Tip="Close">
+                        <c:Icon Data="{StaticResource Icon.Close}"/>
+                    </Button>
+                    <TextBlock x:Name="Title" Text="Pick a color" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <!-- The color so far, as a note, with its hex code. -->
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                    <Border x:Name="Preview" Width="56" Height="56" CornerRadius="4" BorderBrush="#26000000"
+                            BorderThickness="1" Margin="0,0,14,0">
+                        <TextBlock x:Name="PreviewText" Text="Aa" FontSize="18" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Text="Hex code" Classes="label" Margin="0"/>
+                        <TextBox x:Name="HexBox" Classes="hex" MaxLength="7" Width="130" HorizontalAlignment="Left"
+                                 FontFamily="monospace" PlaceholderText="#RRGGBB"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="0,16,0,0">
+                    <Button Classes="tool" Content="Cancel" Click="Cancel_Click" Foreground="{DynamicResource MutedTextBrush}"/>
+                    <Button Classes="primary" Content="Use this color" Click="Use_Click"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock x:Name="BoardLabel" Classes="label" Text="On this board"/>
+                    <WrapPanel x:Name="BoardSwatches"/>
+                    <TextBlock x:Name="RecentLabel" Classes="label" Text="Recent"/>
+                    <WrapPanel x:Name="RecentSwatches"/>
+                    <TextBlock Classes="label" Text="Default colors"/>
+                    <WrapPanel x:Name="DefaultSwatches"/>
+                </StackPanel>
+
+                <c:ColorSpectrum x:Name="Spectrum" MinHeight="110"/>
+            </DockPanel>
+        </Border>
+    </Panel>
+</UserControl>

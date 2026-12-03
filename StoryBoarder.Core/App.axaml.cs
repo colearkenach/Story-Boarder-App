@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using StoryBoarder.Services;
 using StoryBoarder.Views;
 
 namespace StoryBoarder;
@@ -10,8 +12,22 @@ public partial class App : Application
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
+    /// <summary>Switches the app to light, dark, or whatever the system uses.</summary>
+    public static void ApplyTheme(AppTheme theme)
+    {
+        if (Current is null) return;
+        Current.RequestedThemeVariant = theme switch
+        {
+            AppTheme.Light => ThemeVariant.Light,
+            AppTheme.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Default,
+        };
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
+        ApplyTheme(AppSettings.Current.Theme);
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             desktop.MainWindow = new MainWindow(desktop.Args ?? []);
         else if (ApplicationLifetime is IActivityApplicationLifetime activity)

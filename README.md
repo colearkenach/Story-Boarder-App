@@ -2,7 +2,8 @@
 
 A small whiteboard for planning stories on Windows and Android phones and tablets (C# / .NET 10 /
 [Avalonia](https://avaloniaui.net/)): sticky notes, frames, text, pictures and arrows on an infinite, zoomable board,
-with an importer for whiteboards exported as CSV. The Android app shows a banner ad (AdMob); the Windows app has no ads.
+with starter templates, an outline view, light and dark themes, and an importer for whiteboards exported as CSV. The
+Android app shows a banner ad (AdMob); the Windows app has no ads.
 
 ## Run it
 
@@ -43,7 +44,39 @@ and **Save** to keep your layout as a `.storyboard` file (plain JSON; pictures a
 Boards saved as `.mlboard` (the app's older file extension) still open.
 
 On Android, the open board is also kept in the app's private storage whenever the app goes into the background, so
-nothing is lost if Android closes it; it reopens where you left off, still linked to the file it came from.
+nothing is lost if Android closes it; it reopens where you left off, still linked to the file it came from. If that
+saved session ever can't be read, it's set aside as `session.unreadable-<date>.json` instead of being overwritten.
+
+## Planning tools
+
+- **Templates**: ☰ → **New from template…**, or **Start from a template** on an empty board. Storyboard, Three acts,
+  Hero's journey, Character profile, Mind map and To-do board, each a new unsaved board named after the template
+  (`Models/Templates.cs`).
+- **Any color**: the swatches are the eight default colors, then up to four recently picked ones, then **+**, which
+  opens a picker (color area, hue slider, hex code, and the colors already on the board). Note text turns white on dark
+  colors so it stays readable. Recent colors are kept in `settings.json`.
+- **Light and dark**: ☰ → **Appearance** → System, Light or Dark. Sticky notes keep their colors in both.
+- **Outline**: ☰ → **Outline** (or **Frames ▾** → Outline of the board) lists the board as text, frame by frame in
+  reading order, following arrows from note to note. Tap a line to go to it; copy the list, save it as a `.txt`
+  (Windows) or share it (Android).
+- **View only**: ☰ → **View only** locks the board: pan, zoom, search, read and share, but nothing can be moved or
+  changed. A **View only · Edit** button at the bottom turns it off. On Android it's remembered with the open board.
+- **Tidy up**: select two or more notes, texts or pictures (or one frame), then right-click (long-press, or ⋮ on the
+  selection bar) → **Tidy up**. They line up in a grid in reading order; a frame's contents wrap to the frame's width
+  and the frame fits around them. One undo step.
+- **Phone editor**: on phones, editing a note, text or frame title opens a full-screen page with big text, the note's
+  color and the swatches, kept above the keyboard. **Done** or Back saves it as one undo step.
+
+## Sharing (Android)
+
+- **Out**: ☰ → **Share** sends the board as a picture, as a `.storyboard` file, or as text (the outline) through
+  Android's share sheet; a selection's menu has **Share as picture…**. Files go through a `FileProvider`
+  (`Resources/xml/share_paths.xml`) from the app's cache, which is emptied before each share.
+- **In**: Story Boarder appears in other apps' share sheets for text and pictures. Shared text becomes sticky notes
+  (one per line for a list, with bullets and numbering removed) and shared pictures land on the board, selected and in
+  view. It works when the app is already open, and when the share starts it.
+- **Haptics**: on touch screens a light tap confirms long-presses and actions like Tidy up. It follows the system's
+  touch-feedback setting, so it needs no vibrate permission.
 
 ## Controls
 
@@ -58,8 +91,9 @@ With a mouse and keyboard:
 | Resize | Drag the handle at the bottom-right of a selected item (pictures keep their shape) |
 | Arrows | Select a note, then drag one of the dots on its sides onto another note, or onto empty space to create a new connected note. Click an arrow to select it; right-click to reverse or delete |
 | Edit text | Double-click a note, text or frame title, or Enter; Esc / Ctrl+Enter to finish |
+| Tidy up | Select two or more notes (or a frame), right-click → **Tidy up** |
 | Select | Click; Ctrl+click to add; Shift+drag for a selection box; Ctrl+A for all |
-| Color | Pick a swatch in the toolbar (applies to selected notes and to new notes) |
+| Color | Pick a swatch in the toolbar (applies to selected notes and to new notes); **+** for any color |
 | Copy / cut / paste | Ctrl+C / Ctrl+X / Ctrl+V (pasting text from another app makes a sticky note) |
 | Duplicate / delete | Ctrl+D / Delete |
 | Undo / redo | Ctrl+Z / Ctrl+Y |
@@ -67,6 +101,7 @@ With a mouse and keyboard:
 | Jump to a frame | **Frames ▾** in the toolbar |
 | Export a picture | **Export** (Ctrl+E) saves the selection, or the whole board if nothing is selected, as a PNG |
 | More | Right-click a note, frame, arrow or the board |
+| Menu | ☰ at the top left: files, templates, share, outline, view only, appearance, help |
 
 On a touch screen:
 
@@ -74,13 +109,22 @@ On a touch screen:
 | --- | --- |
 | Pan / zoom | Drag empty space with one finger; pinch with two (they pan too) |
 | Select / move | Tap an item; drag it to move it |
-| Add / edit | Double-tap the board for a new note; double-tap a note, text or frame title to edit it. Back finishes editing |
+| Add / edit | Double-tap the board for a new note; double-tap a note, text or frame title to edit it (full screen on phones). Done or Back finishes editing |
 | Resize / arrows | Drag the square at a selected item's corner, or one of the dots around a selected note |
 | Select several | Turn on the select-area button in the toolbar, then drag across the board |
-| Selection actions | The bar that appears over a selection: edit, color, duplicate, delete and more |
+| Selection actions | The bar that appears over a selection: edit, color, duplicate, delete, and ⋮ for more (Tidy up, share, …) |
 | More | Long-press a note, frame, arrow or the board |
 
-On phones, New / Open / Save / Import / Export are under the ☰ menu at the top left.
+New, Open, Save, Import, Export, Share, Outline, View only and Appearance are in the ☰ menu at the top left.
+
+## Help and the quick tour
+
+- **Quick tour**: six swipeable cards that show the basics on a touch screen. It opens by itself the first time the app
+  starts on a phone or tablet, and again from ☰ → **Quick tour**, the help screen, or **How it works** on an empty
+  board. Closing it once (finishing or skipping) is remembered in `settings.json` in the app's private storage; clear
+  the app's data to see it open by itself again.
+- **Help**: ☰ → **Help**, or F1 with a keyboard. It explains touch gestures on touch screens and mouse and keyboard
+  controls otherwise, plus saving, sharing, the outline and view only, planning tips and (on Android) ads and privacy.
 
 ## Ads (Android)
 
@@ -183,17 +227,29 @@ replaces the old version. The MSI isn't code-signed, so Windows SmartScreen will
 Directory.Build.props         version number and Avalonia version, shared by the projects
 StoryBoarder.Core/            the whole app, shared by Windows and Android
   Views/MainView.axaml(.cs)   board UI: toolbar, canvas, pan/zoom, mouse and touch input, editing, menus, files
+  Views/TourView.axaml(.cs)   the quick tour shown on first start on phones and tablets
+  Views/HelpView.axaml(.cs)   the help screen (touch or mouse-and-keyboard instructions)
+  Views/ColorPickerView.*     the any-color picker
+  Views/TemplatesView.*       the template picker, with a thumbnail of each
+  Views/OutlineView.*         the outline sheet
+  Views/NoteEditorView.*      the full-screen note editor on phones
   Views/MainWindow.axaml      the desktop window around it
   Views/Icons.axaml           toolbar icons (drawn shapes, so they work on every platform)
   ViewModels/                 board state, selection, undo/redo (whole-board snapshots), arrows
   Services/MiroCsvImporter.cs CSV parsing and auto-layout
   Services/BoardFile.cs       .storyboard load/save (JSON)
   Services/ImageStore.cs      pictures, kept out of undo snapshots
+  Services/AppSettings.cs     small preferences (tour seen, theme, recent colors)
+  Services/Outline.cs         the board as a list (outline view and text export)
+  Services/Platform.cs        what the Android app hooks in: sharing out and in, haptics
+  Models/Templates.cs         the starter templates
   Controls/FitText.cs         sticky-note text that shrinks to fit
+  Controls/ColorSpectrum.cs   the picker's color area and hue slider
+  Controls/BoardThumbnail.cs  small previews of boards (templates)
   Controls/SelectionAdorner.cs selection outlines and handles, drawn at screen size
 StoryBoarder.Desktop/         Windows (and macOS/Linux) app: Program.cs, icon, publish profile for the installer
-StoryBoarder.Android/         Android app: activity, AdMob banner and consent (Ads.cs, AdBanner.cs), Premium
-                              purchase (Billing.cs), icons
+StoryBoarder.Android/         Android app: activity (and receiving shares), AdMob banner and consent (Ads.cs,
+                              AdBanner.cs), Premium purchase (Billing.cs), share sheet and haptics (Sharing.cs), icons
 Installer/
   Package.wxs                 what the MSI installs
 docs/                         website and privacy policy, published with GitHub Pages

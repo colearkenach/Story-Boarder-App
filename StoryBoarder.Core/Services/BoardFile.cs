@@ -38,6 +38,8 @@ public sealed class SessionData
     /// <summary>Lets the app write back to the file it was opened from or saved to.</summary>
     public string? FileBookmark { get; set; }
     public bool IsDirty { get; set; }
+    /// <summary>The board was locked (view only) when the app closed.</summary>
+    public bool ViewOnly { get; set; }
 }
 
 // Generated at build time, so saving and loading still work when the Android build trims unused code.
@@ -45,4 +47,5 @@ public sealed class SessionData
     UseStringEnumConverter = true)]
 [JsonSerializable(typeof(BoardData))]
 [JsonSerializable(typeof(SessionData))]
+[JsonSerializable(typeof(AppSettings))]
 internal partial class BoardJson : JsonSerializerContext;
