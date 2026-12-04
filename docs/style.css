@@ -5,6 +5,7 @@
   --muted: #5d6475;
   --accent: #7048e8;
   --line: #e3e5eb;
+  --on-accent: #ffffff;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -15,6 +16,7 @@
     --muted: #a3a8b6;
     --accent: #a58cff;
     --line: #2e313b;
+    --on-accent: #15161b;
   }
 }
 * { box-sizing: border-box; }
@@ -46,3 +48,16 @@ a { color: var(--accent); }
 ul { padding-left: 1.2em; }
 li { margin: 4px 0; }
 footer { color: var(--muted); font-size: 0.9rem; margin-top: 48px; }
+.get { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 8px; }
+.button {
+  display: inline-block;
+  padding: 10px 20px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.button:hover { filter: brightness(1.1); }
+.button.secondary { background: transparent; color: var(--accent); }

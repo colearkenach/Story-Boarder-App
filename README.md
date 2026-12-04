@@ -5,6 +5,10 @@ A small whiteboard for planning stories on Windows and Android phones and tablet
 with starter templates, an outline view, light and dark themes, and an importer for whiteboards exported as CSV. The
 Android app shows a banner ad (AdMob); the Windows app has no ads.
 
+**Get it:** [Google Play](https://play.google.com/store/apps/details?id=com.blackflamestudios.storyboarder) (Android
+phones and tablets) · [Windows installer](https://github.com/colearkenach/Story-Boarder-App/releases) ·
+[website](https://colearkenach.github.io/Story-Boarder-App/)
+
 ## Run it
 
 Windows (also runs on macOS and Linux):
@@ -190,7 +194,8 @@ uploading a version:
    the repository). Back that file up and keep its password in a password manager: every update must be signed with
    the same key. The script asks for the password each time, checks it, builds, verifies the signature, and opens
    the folder with `com.blackflamestudios.storyboarder-Signed.aab`.
-3. Upload that `.aab` in Play Console, with Play App Signing turned on (the default).
+3. Upload that `.aab` in Play Console, with Play App Signing turned on (the default), and paste the release notes
+   from [`store/release-notes.md`](store/release-notes.md) (add a section there for each new version).
 
 Release builds run R8, which shrinks, optimizes and partly obfuscates the Java code (Google Play requires it from
 February 2027; the settings are in `StoryBoarder.Android.csproj`). The bundle carries R8's mapping file, so crash reports

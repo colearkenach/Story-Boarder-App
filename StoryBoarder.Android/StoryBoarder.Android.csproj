@@ -10,7 +10,7 @@
     <ApplicationId>com.blackflamestudios.storyboarder</ApplicationId>
     <ApplicationTitle>Story Boarder</ApplicationTitle>
     <!-- Must go up by at least 1 for every upload to Google Play. -->
-    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationVersion>4</ApplicationVersion>
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
   </PropertyGroup>
