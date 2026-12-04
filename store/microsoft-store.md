@@ -18,7 +18,7 @@ app.
 | The build script | `build-store.ps1` (repository root) |
 | Listing text (description, features, keywords…) | below |
 | Screenshots (4, 2560×1440) | `graphics/screenshots/desktop-*.png` |
-| Box art (1:1) | `graphics/windows/box-art-2160.png` (and `-1080`) |
+| Store logos and art: app tile icons, poster art, box art, super hero art | `graphics/windows/` (see "Images" below) |
 
 ## 1. Create the developer account (once)
 
@@ -228,9 +228,24 @@ writing
 | Field | Value |
 | --- | --- |
 | Screenshots (Desktop) | `graphics/screenshots/desktop-1-overview.png` … `desktop-4-dark.png`, in that order. Add a caption for each in Partner Center if you like: the same words as on the image. |
-| Store logos → 1:1 box art | `graphics/windows/box-art-2160.png` |
 | Copyright and trademark info | `© 2026 Black Flame Studios` |
 | Developed by | `Black Flame Studios` |
+
+### Images
+
+All in `graphics/windows/`, PNG. Where Partner Center offers two sizes, upload the larger one.
+
+| Partner Center slot | File | Notes |
+| --- | --- | --- |
+| Store logos → 2:3 poster art (720×1080 or 1440×2160; Partner Center may label it 9:16) | `poster-art-1440.png` | The icon, the name and a board in the top two-thirds. The bottom third is kept clear, because the Store can put text there. |
+| Store logos → 1:1 box art (1080×1080 or 2160×2160) | `box-art-2160.png` | |
+| Store logos → 1:1 app tile icon (300×300) | `app-tile-icon-300.png` | Microsoft strongly recommends this one: the Store shows it on its pages instead of the package's icon. |
+| Store logos → 1:1 (150×150) and 1:1 (71×71) | `app-tile-icon-150.png`, `app-tile-icon-71.png` | |
+| Store logos → 16:9 super hero art (1920×1080 or 3840×2160) | `super-hero-art-3840.png` | Shown at the top of the listing. Microsoft's rules: no text at all (the Store writes the name over the bottom third), and no screenshots of the app. So it's an illustrated board in the top two-thirds. |
+| Xbox images: branded key art, titled hero art, featured promotional square art | none | Only used when an app is offered on Xbox. Story Boarder's package is for Windows PCs only, so Xbox never lists it. Leave these empty. |
+
+Microsoft says the poster and box art are mainly for games: for apps, the app tile icon is the main logo. Uploading
+them does no harm, and some Store layouts use them.
 
 ### About the graphics
 
@@ -239,5 +254,7 @@ writing
 - The raw captures (the window's inside at 1920×1080, without the title bar) are in `graphics/screenshots/raw/`.
   `python store/graphics/source/make_screenshots.py desktop` frames them.
 - `graphics/source/capture_windows.ps1` takes new raw captures without anything showing on screen.
-- The **box art** and the package's tile and taskbar icons come from
+- The **box art**, the **app tile icons** and the package's tile and taskbar icons come from
   `python store/graphics/source/make_windows_images.py`.
+- The **poster art** and **super hero art** are web pages, `graphics/source/poster-art.html` and `hero-art.html`.
+  Edit a page, then render it with `powershell -File store/graphics/source/render.ps1 poster hero`.

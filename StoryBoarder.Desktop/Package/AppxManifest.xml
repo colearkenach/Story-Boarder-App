@@ -11,15 +11,15 @@
   IgnorableNamespaces="uap rescap">
 
   <!-- Package/Identity/Name, and Package/Identity/Publisher (the whole value, starting with CN=) -->
-  <Identity Name="REPLACE-WITH-IDENTITY-NAME"
-            Publisher="REPLACE-WITH-PUBLISHER"
-            Version="0.0.0.0"
+  <Identity Name="BlackFlameStudios.StoryBoarder"
+            Publisher="CN=411CF514-8E2D-4997-B734-204A8CF9A540"
+            Version="1.0.0.0"
             ProcessorArchitecture="x64" />
 
   <Properties>
     <DisplayName>Story Boarder</DisplayName>
     <!-- Package/Properties/PublisherDisplayName -->
-    <PublisherDisplayName>REPLACE-WITH-PUBLISHER-DISPLAY-NAME</PublisherDisplayName>
+    <PublisherDisplayName>BlackFlameStudios</PublisherDisplayName>
     <Logo>Images\StoreLogo.png</Logo>
   </Properties>
 

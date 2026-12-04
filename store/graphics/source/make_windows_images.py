@@ -5,7 +5,8 @@ Draws the app icon at every size the Windows (MSIX) package and the Microsoft St
 
 - StoryBoarder.Desktop/Package/Images/: tiles, Start menu and taskbar icons, and the store logo, which go inside
   the package. build-store.ps1 indexes them with makepri, so Windows picks the right size and scale.
-- store/graphics/windows/: box art for the Microsoft Store listing (uploaded in Partner Center).
+- store/graphics/windows/: box art and app tile icons for the Microsoft Store listing (uploaded in Partner Center).
+  The poster and hero art there come from render.ps1 instead.
 
 The icon is drawn from shapes rather than scaled from a picture, so every size is sharp. Its layout copies
 store/graphics/icon-512.png (the Google Play icon); the rounded purple square copies StoryBoarder.ico. Sizes
@@ -111,6 +112,10 @@ def main():
     STORE_ART.mkdir(parents=True, exist_ok=True)
     save(draw_icon(1080, 1).convert('RGB'), STORE_ART, 'box-art-1080.png')
     save(draw_icon(2160, 1).convert('RGB'), STORE_ART, 'box-art-2160.png')
+    # Microsoft Store listing: the app tile icons (Store logos > 1:1 app tile icon, 300x300, and the 150x150 and
+    # 71x71 tiles). Shown on the Store's pages in place of the package's icon, so the same rounded icon.
+    for size in (300, 150, 71):
+        save(draw_icon(size, 0.93), STORE_ART, f'app-tile-icon-{size}.png')
     print(f'Saved {len(list(PACKAGE_IMAGES.glob("*.png")))} package images to {PACKAGE_IMAGES}')
     print(f'Saved the box art to {STORE_ART}')
 

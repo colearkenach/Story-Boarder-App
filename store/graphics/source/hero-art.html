@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Microsoft Store 16:9 "super hero art" (1920×1080; render.ps1 also makes 3840×2160). Microsoft's rules: no text at
+     all (not even the app's name, which the Store writes over the bottom third itself), no app screens, and the
+     important part in the middle, since some layouts crop the edges. So: an illustrated board, with lines in place
+     of words, in the top two-thirds. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body {
+    position: relative;
+    background:
+      radial-gradient(rgba(255,255,255,.12) 2px, transparent 2.3px) 0 0 / 40px 40px,
+      linear-gradient(135deg, #7d58f2 0%, #6a43e6 45%, #4f2bc4 100%);
+  }
+  .board { position: absolute; left: 400px; top: 96px; width: 1120px; height: 560px; border-radius: 30px;
+           background: radial-gradient(#cfd3dc 1.8px, transparent 2px) 0 0 / 30px 30px, #f7f8fa;
+           box-shadow: 0 36px 90px rgba(25,8,80,.5); transform: rotate(-2deg); overflow: hidden; }
+  .frame { position: absolute; background: #fff; border: 2px solid #dfe2e8; border-radius: 8px; }
+  /* Where a frame's title would be: a short bar. */
+  .frame::before { content: ""; position: absolute; top: -26px; left: 2px; width: 90px; height: 12px;
+                   border-radius: 6px; background: #b9bdc8; }
+  .note { position: absolute; box-sizing: border-box; padding: 0 26px; display: flex; flex-direction: column;
+          align-items: center; justify-content: center; gap: 11px; box-shadow: 0 3px 6px rgba(0,0,0,.13); }
+  /* Lines in place of a note's words. */
+  .note i { display: block; height: 10px; border-radius: 5px; background: rgba(31,35,48,.22); }
+  .note i:nth-child(1) { width: 100%; } .note i:nth-child(2) { width: 82%; } .note i:nth-child(3) { width: 58%; }
+  .sel { outline: 3px solid #7048e8; outline-offset: 5px; }
+  .picture { position: absolute; border-radius: 4px; overflow: hidden; box-shadow: 0 3px 6px rgba(0,0,0,.18); }
+  .picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  svg { position: absolute; left: 0; top: 0; }
+  /* Loose notes floating around the board. */
+  .loose { position: absolute; box-shadow: 0 18px 40px rgba(25,8,80,.4); }
+</style>
+</head>
+<body>
+  <div class="note loose" style="left:150px; top:250px; width:190px; height:190px; background:#fff9b1; transform:rotate(-8deg)"><i></i><i></i><i></i></div>
+  <div class="note loose" style="left:1590px; top:140px; width:170px; height:170px; background:#ffcee0; transform:rotate(7deg)"><i></i><i></i></div>
+  <div class="note loose" style="left:1620px; top:420px; width:150px; height:150px; background:#d5f692; transform:rotate(-5deg)"><i></i><i></i><i></i></div>
+
+  <div class="board">
+    <!-- The plot: four beats joined by arrows. -->
+    <div class="frame" style="left:50px; top:70px; width:440px; height:440px"></div>
+    <div class="note" style="left:80px; top:100px; width:150px; height:150px; background:#fff9b1"><i></i><i></i><i></i></div>
+    <div class="note sel" style="left:310px; top:100px; width:150px; height:150px; background:#ff9d48"><i></i><i></i></div>
+    <div class="note" style="left:310px; top:330px; width:150px; height:150px; background:#a6ccf5"><i></i><i></i><i></i></div>
+    <div class="note" style="left:80px; top:330px; width:150px; height:150px; background:#ffcee0"><i></i><i></i></div>
+
+    <!-- The world: a picture and notes. -->
+    <div class="frame" style="left:540px; top:70px; width:330px; height:440px"></div>
+    <div class="picture" style="left:570px; top:100px; width:270px; height:169px"><img src="night-city.png" alt=""></div>
+    <div class="note" style="left:570px; top:300px; width:125px; height:180px; background:#a6ccf5"><i></i><i></i><i></i></div>
+    <div class="note" style="left:715px; top:300px; width:125px; height:180px; background:#d5f692"><i></i><i></i></div>
+
+    <!-- The characters. -->
+    <div class="frame" style="left:920px; top:70px; width:160px; height:440px"></div>
+    <div class="note" style="left:940px; top:100px; width:120px; height:180px; background:#c6a2d2"><i></i><i></i><i></i></div>
+    <div class="note" style="left:940px; top:300px; width:120px; height:180px; background:#e6e6e6"><i></i><i></i></div>
+
+    <svg width="1120" height="560" viewBox="0 0 1120 560">
+      <defs>
+        <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#4a4f5c"/>
+        </marker>
+      </defs>
+      <g stroke="#4a4f5c" stroke-width="3.5" fill="none" marker-end="url(#a)">
+        <line x1="236" y1="175" x2="302" y2="175"/>
+        <line x1="385" y1="256" x2="385" y2="322"/>
+        <line x1="304" y1="405" x2="238" y2="405"/>
+        <path d="M940 190 C 900 190, 880 160, 846 160"/>
+      </g>
+    </svg>
+  </div>
+</body>
+</html>
