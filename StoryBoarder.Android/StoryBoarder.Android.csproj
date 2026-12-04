@@ -46,4 +46,10 @@
     <ProjectReference Include="..\StoryBoarder.Core\StoryBoarder.Core.csproj" />
   </ItemGroup>
 
+  <!-- Firebase settings, downloaded from the Firebase console (Project settings > Your apps). It isn't in the
+       repository (it holds the project's API key), so the build skips it when it's missing. -->
+  <ItemGroup>
+    <GoogleServicesJson Include="google-services.json" Condition="Exists('google-services.json')" />
+  </ItemGroup>
+
 </Project>

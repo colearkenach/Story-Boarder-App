@@ -32,7 +32,9 @@ public partial class MainView : UserControl
     private const double MinZoom = 0.05, MaxZoom = 4;
     private const double MaxPictureSize = 480;   // longest side of a newly added picture, in board units
     private const double MaxExportPixels = 6000; // longest side of an exported PNG
-    private const double CompactWidth = 1000;    // narrower than this, the toolbar drops labels
+    private const double CompactWidth = 1000;    // narrower than this, the phone layout (tools at the bottom)
+    private const double MediumWidth = 1500;     // narrower than this, the file buttons drop their labels
+    private const double SmallWidth = 1280;      // and narrower than this, the rest of the toolbar too
     private const double MouseSlop = 3, TouchSlop = 10; // how far a press moves before it becomes a drag
 
     private static readonly string[] PictureExtensions = { ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp" };
@@ -234,7 +236,12 @@ public partial class MainView : UserControl
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
-        SizeChanged += (_, e) => Classes.Set("compact", e.NewSize.Width < CompactWidth);
+        SizeChanged += (_, e) =>
+        {
+            Classes.Set("compact", e.NewSize.Width < CompactWidth);
+            Classes.Set("medium", e.NewSize.Width < MediumWidth);
+            Classes.Set("small", e.NewSize.Width < SmallWidth);
+        };
         Viewport.SizeChanged += (_, _) =>
         {
             if (_fitOnResize) RefitView();

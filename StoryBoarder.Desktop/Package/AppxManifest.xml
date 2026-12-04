@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Microsoft Store package (MSIX) for the Windows app. build-store.ps1 builds it; see store/microsoft-store.md.
+
+     The three REPLACE values come from Partner Center (Story Boarder > Product management > Product identity) and
+     must match it exactly, or the Store refuses the upload. build-store.ps1 fills in the version from
+     Directory.Build.props, so leave Version alone. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <!-- Package/Identity/Name, and Package/Identity/Publisher (the whole value, starting with CN=) -->
+  <Identity Name="REPLACE-WITH-IDENTITY-NAME"
+            Publisher="REPLACE-WITH-PUBLISHER"
+            Version="0.0.0.0"
+            ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Story Boarder</DisplayName>
+    <!-- Package/Properties/PublisherDisplayName -->
+    <PublisherDisplayName>REPLACE-WITH-PUBLISHER-DISPLAY-NAME</PublisherDisplayName>
+    <Logo>Images\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- Windows 10 version 1809 and newer, and Windows 11. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <!-- An ordinary desktop app: it runs with the user's normal rights, like the installed (MSI) version. -->
+    <Application Id="StoryBoarder" Executable="StoryBoarder.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Story Boarder" Description="Plan your story on an infinite board."
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Images\Square150x150Logo.png" Square44x44Logo="Images\Square44x44Logo.png">
+        <uap:DefaultTile ShortName="Story Boarder" Wide310x150Logo="Images\Wide310x150Logo.png"
+                         Square71x71Logo="Images\Square71x71Logo.png" Square310x310Logo="Images\Square310x310Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- Double-clicking a .storyboard file opens it in Story Boarder (the path is passed on the command line). -->
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="storyboard">
+            <uap:DisplayName>Story Boarder board</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType ContentType="application/x-storyboard">.storyboard</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

@@ -178,6 +178,15 @@
         <Style Selector="v|MainView.compact :is(Control).wide">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
+        <!-- Medium-width windows (laptops, and the default window size): the toolbar drops labels, least needed
+             first, so the colors and the color picker stay in view. The buttons keep their icons and tooltips, and
+             the file actions are also in the ☰ menu. -->
+        <Style Selector="v|MainView.medium Border#Toolbar Button.file > StackPanel > TextBlock">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="v|MainView.small Border#Toolbar Button.tool > StackPanel > TextBlock, v|MainView.small Border#Toolbar Button.tool > StackPanel > c|Icon.wide">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
         <!-- View only: nothing that changes the board. -->
         <Style Selector="v|MainView.view-only :is(Control).edit-tool">
             <Setter Property="IsVisible" Value="False"/>
@@ -280,8 +289,8 @@
         <Panel>
             <DockPanel>
                 <!-- Toolbar -->
-                <Border DockPanel.Dock="Top" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource ChromeBorderBrush}"
-                        BorderThickness="0,0,0,1" Padding="8,6">
+                <Border x:Name="Toolbar" DockPanel.Dock="Top" Background="{DynamicResource ChromeBrush}"
+                        BorderBrush="{DynamicResource ChromeBorderBrush}" BorderThickness="0,0,0,1" Padding="8,6">
                     <DockPanel>
                         <!-- Search: a box on wide screens, a button that opens a bar over the board on narrow ones. -->
                         <Border DockPanel.Dock="Right" Classes="wide" Width="170" Height="32" CornerRadius="6"
@@ -320,20 +329,20 @@
                                 <TextBlock x:Name="DocTitle" Classes="mobile-only" VerticalAlignment="Center" FontWeight="SemiBold"
                                            Margin="6,0,8,0" MaxWidth="180" TextTrimming="CharacterEllipsis"/>
 
-                                <Button Classes="tool wide" Click="New_Click" ToolTip.Tip="New board (Ctrl+N)">
+                                <Button Classes="tool wide file" Click="New_Click" ToolTip.Tip="New board (Ctrl+N)">
                                     <StackPanel><c:Icon Data="{StaticResource Icon.New}"/><TextBlock Text="New"/></StackPanel>
                                 </Button>
-                                <Button Classes="tool wide" Click="Open_Click" ToolTip.Tip="Open a board (Ctrl+O)">
+                                <Button Classes="tool wide file" Click="Open_Click" ToolTip.Tip="Open a board (Ctrl+O)">
                                     <StackPanel><c:Icon Data="{StaticResource Icon.Open}"/><TextBlock Text="Open"/></StackPanel>
                                 </Button>
-                                <Button Classes="tool wide" Click="Save_Click" ToolTip.Tip="Save (Ctrl+S) · Save as (Ctrl+Shift+S)">
+                                <Button Classes="tool wide file" Click="Save_Click" ToolTip.Tip="Save (Ctrl+S) · Save as (Ctrl+Shift+S)">
                                     <StackPanel><c:Icon Data="{StaticResource Icon.Save}"/><TextBlock Text="Save"/></StackPanel>
                                 </Button>
-                                <Button Classes="tool wide" Click="ImportCsv_Click"
+                                <Button Classes="tool wide file" Click="ImportCsv_Click"
                                         ToolTip.Tip="Import a board exported as CSV (Ctrl+I) · or drop a .csv on the window">
                                     <StackPanel><c:Icon Data="{StaticResource Icon.Import}"/><TextBlock Text="Import CSV"/></StackPanel>
                                 </Button>
-                                <Button Classes="tool wide" Click="Export_Click"
+                                <Button Classes="tool wide file" Click="Export_Click"
                                         ToolTip.Tip="Export the board, or just the selection, as a PNG picture (Ctrl+E)">
                                     <StackPanel><c:Icon Data="{StaticResource Icon.Export}"/><TextBlock Text="Export"/></StackPanel>
                                 </Button>

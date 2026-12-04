@@ -55,3 +55,5 @@ nunit-*.xml
 # Android signing keys: keep them out of the repository
 *.keystore
 *.jks
+# Firebase config for the Android app: it holds the project's API key, so keep it out of the public repository
+google-services.json

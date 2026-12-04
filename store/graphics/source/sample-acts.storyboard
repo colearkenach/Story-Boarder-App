@@ -1,0 +1,258 @@
+{
+  "Version": 2,
+  "Items": [
+    {
+      "Id": "i2",
+      "Kind": "Frame",
+      "X": 0,
+      "Y": 0,
+      "Width": 560,
+      "Height": 824,
+      "Text": "Act I",
+      "Color": "#FFFFFF"
+    },
+    {
+      "Id": "i3",
+      "Kind": "Frame",
+      "X": 720,
+      "Y": 0,
+      "Width": 560,
+      "Height": 824,
+      "Text": "Act II",
+      "Color": "#FFFFFF"
+    },
+    {
+      "Id": "i4",
+      "Kind": "Frame",
+      "X": 1440,
+      "Y": 0,
+      "Width": 560,
+      "Height": 560,
+      "Text": "Act III",
+      "Color": "#FFFFFF"
+    },
+    {
+      "Id": "i8",
+      "Kind": "Note",
+      "X": 48,
+      "Y": 48,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Mara steals a lantern that shows the past",
+      "Color": "#FFF9B1"
+    },
+    {
+      "Id": "i9",
+      "Kind": "Note",
+      "X": 312,
+      "Y": 48,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Every light in Vesk goes out",
+      "Color": "#FF9D48"
+    },
+    {
+      "Id": "i10",
+      "Kind": "Note",
+      "X": 312,
+      "Y": 312,
+      "Width": 200,
+      "Height": 200,
+      "Text": "The Guild blames her brother, Tobin",
+      "Color": "#FFF9B1"
+    },
+    {
+      "Id": "i11",
+      "Kind": "Note",
+      "X": 48,
+      "Y": 312,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Mara hides the lantern to clear his name",
+      "Color": "#FFF9B1"
+    },
+    {
+      "Id": "i12",
+      "Kind": "Note",
+      "X": 48,
+      "Y": 576,
+      "Width": 200,
+      "Height": 200,
+      "Text": "She meets the Archivist in the drowned quarter",
+      "Color": "#D5F692"
+    },
+    {
+      "Id": "i13",
+      "Kind": "Note",
+      "X": 312,
+      "Y": 576,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Turning point: the lantern shows the Warden at the fire",
+      "Color": "#FFCEE0"
+    },
+    {
+      "Id": "i14",
+      "Kind": "Note",
+      "X": 768,
+      "Y": 48,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Hiding with the canal folk",
+      "Color": "#FFF9B1"
+    },
+    {
+      "Id": "i15",
+      "Kind": "Note",
+      "X": 1032,
+      "Y": 48,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Learning to read the lantern's memories",
+      "Color": "#FFF9B1"
+    },
+    {
+      "Id": "i16",
+      "Kind": "Note",
+      "X": 1032,
+      "Y": 312,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Midpoint: Tobin joins the Guild to protect her",
+      "Color": "#FFCEE0"
+    },
+    {
+      "Id": "i17",
+      "Kind": "Note",
+      "X": 768,
+      "Y": 312,
+      "Width": 200,
+      "Height": 200,
+      "Text": "The Warden hunts for the lantern",
+      "Color": "#FF9D48"
+    },
+    {
+      "Id": "i18",
+      "Kind": "Note",
+      "X": 768,
+      "Y": 576,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Ilse's secret: she started the fire",
+      "Color": "#FFF9B1"
+    },
+    {
+      "Id": "i19",
+      "Kind": "Note",
+      "X": 1032,
+      "Y": 576,
+      "Width": 200,
+      "Height": 200,
+      "Text": "All is lost: the lantern breaks",
+      "Color": "#FFCEE0"
+    },
+    {
+      "Id": "i20",
+      "Kind": "Note",
+      "X": 1488,
+      "Y": 48,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Mara relights the city from memory",
+      "Color": "#FFF9B1"
+    },
+    {
+      "Id": "i21",
+      "Kind": "Note",
+      "X": 1752,
+      "Y": 48,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Ilse is exposed in front of all of Vesk",
+      "Color": "#FF9D48"
+    },
+    {
+      "Id": "i22",
+      "Kind": "Note",
+      "X": 1752,
+      "Y": 312,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Tobin chooses his sister",
+      "Color": "#FFF9B1"
+    },
+    {
+      "Id": "i23",
+      "Kind": "Note",
+      "X": 1488,
+      "Y": 312,
+      "Width": 200,
+      "Height": 200,
+      "Text": "Mara becomes a lamplighter in her own right",
+      "Color": "#FFCEE0"
+    }
+  ],
+  "Connectors": [
+    {
+      "From": "i8",
+      "To": "i9"
+    },
+    {
+      "From": "i9",
+      "To": "i10"
+    },
+    {
+      "From": "i10",
+      "To": "i11"
+    },
+    {
+      "From": "i11",
+      "To": "i12"
+    },
+    {
+      "From": "i12",
+      "To": "i13"
+    },
+    {
+      "From": "i14",
+      "To": "i15"
+    },
+    {
+      "From": "i15",
+      "To": "i16"
+    },
+    {
+      "From": "i16",
+      "To": "i17"
+    },
+    {
+      "From": "i17",
+      "To": "i18"
+    },
+    {
+      "From": "i18",
+      "To": "i19"
+    },
+    {
+      "From": "i20",
+      "To": "i21"
+    },
+    {
+      "From": "i21",
+      "To": "i22"
+    },
+    {
+      "From": "i22",
+      "To": "i23"
+    },
+    {
+      "From": "i13",
+      "To": "i14"
+    },
+    {
+      "From": "i19",
+      "To": "i20"
+    }
+  ],
+  "Images": {}
+}

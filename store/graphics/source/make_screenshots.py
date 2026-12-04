@@ -1,11 +1,13 @@
 """
-Frames the raw app screenshots for the Play Store: a purple background in the app's colors, a caption on top and the
-screenshot with rounded corners. Phone shots come out at 1080x1920 (9:16), tablet shots at 2560x1440 (16:9), as
-24-bit PNGs, which is what Play Console asks for.
+Frames the raw app screenshots for the Play Store and the Microsoft Store: a purple background in the app's colors, a
+caption on top and the screenshot with rounded corners. Phone shots come out at 1080x1920 (9:16), tablet and Windows
+(desktop) shots at 2560x1440 (16:9), as 24-bit PNGs, which is what both stores accept.
 
-    python store/graphics/source/make_screenshots.py
+    python store/graphics/source/make_screenshots.py            # all of them
+    python store/graphics/source/make_screenshots.py desktop    # only those whose name starts with "desktop"
 
-Inputs are in store/graphics/screenshots/raw/ (the app area only, without Android's status and navigation bars);
+Inputs are in store/graphics/screenshots/raw/ (the app area only: without Android's status and navigation bars, or
+the Windows title bar; the Windows ones are 1920x1061, the window's inside at 1920x1080 on screen);
 results go to store/graphics/screenshots/. Change the captions below and run it again.
 """
 from pathlib import Path
@@ -24,6 +26,10 @@ CAPTIONS = {
     'tablet-2-acts': 'Big, readable notes, made for touch',
     'tablet-3-select': 'Select a group to move, recolor or copy it',
     'tablet-4-search': 'Find anything on your board',
+    'desktop-1-overview': 'Your whole story on one infinite board',
+    'desktop-2-acts': 'Plot your story beat by beat',
+    'desktop-3-world': 'Pictures for places, faces and moods',
+    'desktop-4-dark': 'Dark mode for late-night writing',
 }
 
 
@@ -60,7 +66,7 @@ def wrap(text, font, width, draw):
 
 
 def frame(name, shot):
-    tablet = name.startswith('tablet')
+    tablet = name.startswith(('tablet', 'desktop'))  # both landscape, 16:9
     w, h = (2560, 1440) if tablet else (1080, 1920)
     font_size, top, gap, margin = (84, 70, 60, 70) if tablet else (70, 110, 70, 70)
     img = background(w, h)
@@ -81,7 +87,8 @@ def frame(name, shot):
     sw, sh = round(shot.width * scale), round(shot.height * scale)
     shot = shot.resize((sw, sh), Image.LANCZOS)
     x0, y0 = (w - sw) // 2, y + gap
-    radius = round(min(sw, sh) * 0.04)
+    # Windows windows have small rounded corners; phone and tablet screens bigger ones.
+    radius = round(min(sw, sh) * (0.012 if name.startswith('desktop') else 0.04))
     mask = Image.new('L', (sw, sh), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=radius, fill=255)
     shadow = Image.new('L', (w, h), 0)
@@ -93,7 +100,10 @@ def frame(name, shot):
 
 
 if __name__ == '__main__':
+    import sys
     for name in CAPTIONS:
+        if sys.argv[1:] and not name.startswith(tuple(sys.argv[1:])):
+            continue
         raw = SHOTS / 'raw' / f'{name}.png'
         frame(name, Image.open(raw).convert('RGB')).save(SHOTS / f'{name}.png')
         print('Saved', SHOTS / f'{name}.png')

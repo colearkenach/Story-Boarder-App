@@ -1,5 +1,7 @@
 # Launching on Google Play
 
+(For the Windows app on the Microsoft Store, see `microsoft-store.md`.)
+
 Everything needed for the Play Store listing lives in this folder; the website with the privacy policy is in
 `docs/`. The steps are in order, starting with what can be done for free before the Play Console account exists.
 

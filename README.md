@@ -226,6 +226,18 @@ To ship an update, bump `<Version>` in `Directory.Build.props` and rebuild; inst
 replaces the old version. The MSI isn't code-signed, so Windows SmartScreen will warn on first run
 ("More info" → "Run anyway") until you sign it with a certificate.
 
+## Building the Microsoft Store package
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build-store.ps1
+```
+
+This builds `StoryBoarder.Desktop/bin/Store/StoryBoarder-<version>-x64.msix` to upload in Partner Center. The Store
+signs it, so there's no SmartScreen warning, and installed copies update themselves. The package (manifest, tile and
+taskbar icons, `.storyboard` file association) is in `StoryBoarder.Desktop/Package/`. It needs the app's identity from
+Partner Center first, and `-LocalTest` installs a test copy on a PC with Developer Mode on. The whole launch checklist
+and the listing text are in `store/microsoft-store.md`.
+
 ## Project layout
 
 ```
@@ -253,10 +265,12 @@ StoryBoarder.Core/            the whole app, shared by Windows and Android
   Controls/BoardThumbnail.cs  small previews of boards (templates)
   Controls/SelectionAdorner.cs selection outlines and handles, drawn at screen size
 StoryBoarder.Desktop/         Windows (and macOS/Linux) app: Program.cs, icon, publish profile for the installer
+  Package/                    the Microsoft Store package: AppxManifest.xml and its icons (build-store.ps1)
 StoryBoarder.Android/         Android app: activity (and receiving shares), AdMob banner and consent (Ads.cs,
                               AdBanner.cs), Premium purchase (Billing.cs), share sheet and haptics (Sharing.cs), icons
 Installer/
   Package.wxs                 what the MSI installs
 docs/                         website and privacy policy, published with GitHub Pages
-store/                        Google Play launch checklist, listing text, form answers, graphics, app-ads.txt
+store/                        Google Play and Microsoft Store launch checklists, listing text, form answers,
+                              graphics, app-ads.txt
 ```
